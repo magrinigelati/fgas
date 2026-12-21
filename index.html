@@ -7,8 +7,9 @@
 <meta name="theme-color" content="#0f5e6e">
 <script>try{const s=JSON.parse(localStorage.getItem('fg_tema'));if(s)document.documentElement.dataset.theme=s}catch(e){}</script>
 <title>Portale F-gas Magrini</title>
-<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
-<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png?v=2">
+<link rel="icon" type="image/png" sizes="64x64" href="img/favicon-64.png?v=2">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -111,6 +112,14 @@ main{max-width:960px;margin:0 auto;padding:14px 14px 80px}
 @media (max-width:480px){.grid2{grid-template-columns:1fr}}
 .load{padding:40px;text-align:center;color:var(--muted)}
 .firma{font-size:13px;color:var(--muted);margin-top:30px}
+.inst{position:fixed;left:0;right:0;bottom:0;z-index:7;display:flex;align-items:center;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px)) 12px;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.08)}
+.inst-b{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;padding:11px 14px;font-weight:700;font-size:16px;background:#ffd54a;color:#122a30;cursor:pointer}
+.inst-x{flex:none;width:42px;height:42px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:26px;line-height:1;cursor:pointer}
+body.hasinst main,body.hasinst #s-login{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.instg{position:fixed;inset:0;z-index:60;background:rgba(10,19,26,.55);display:flex;align-items:flex-end;justify-content:center}
+.instg-c{width:100%;max-width:520px;background:var(--surface);color:var(--ink);border-radius:16px 16px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px))}
+.instg-c h3{margin:0 0 10px;font-size:22px}.instg-c ol{margin:0 0 10px;padding-left:22px;line-height:1.45}.instg-c li{margin-bottom:8px}
+.instg-c .ico{display:inline-block;border:1.5px solid currentColor;border-radius:5px;padding:0 5px;font-size:13px;line-height:1.3}
 </style>
 </head>
 <body>
@@ -147,12 +156,15 @@ main{max-width:960px;margin:0 auto;padding:14px 14px 80px}
 <main id="view"><div class="load">Caricamento…</div></main>
 </div>
 
+<div class="inst" id="inst" hidden><button type="button" class="inst-b" id="inst-b"><span aria-hidden="true">📲</span> Installa come app</button><button type="button" class="inst-x" id="inst-x" aria-label="Chiudi">×</button></div>
+<div class="instg" id="instg" hidden><div class="instg-c" role="dialog" aria-modal="true" aria-labelledby="instg-t"><h3 id="instg-t">Installa come app</h3><div id="instg-b"></div><button type="button" class="btn main" id="instg-ok">Ho capito</button></div></div>
+
 <div class="ov" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-19a';
+const APP_VER='2026-12-21a';
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -162,14 +174,15 @@ const dt=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'';
 const kg=n=>n==null?'':Number(n).toLocaleString('it-IT',{maximumFractionDigits:2})+' kg';
 const num=n=>n==null?'':Number(n).toLocaleString('it-IT',{maximumFractionDigits:2});
 const GAS_NOME=g=>g||'gas non indicato';
-let ME=null, D={app:[],gas:[],tec:[]}, TAB='scadenze', F={q:'',tipo:'magrini',kpi:null};
+let ME=null, D={app:[],gas:[],tec:[]}, TAB='scadenze', F={q:'',tipo:'controllo',kpi:null};
+const STORICO=a=>a.fonte==='storico registri gas';
 
 /* tema */
 function tema(){const c=document.documentElement.dataset.theme;const n=c==='dark'?'light':c==='light'?'dark':(matchMedia('(prefers-color-scheme:dark)').matches?'light':'dark');document.documentElement.dataset.theme=n;localStorage.setItem('fg_tema',JSON.stringify(n))}
 $('#tema').onclick=tema;
 
 /* accesso */
-function mostra(id){for(const s of ['#s-login','#s-pass','#s-app'])$(s).hidden=s!==id}
+function mostra(id){for(const s of ['#s-login','#s-pass','#s-app'])$(s).hidden=s!==id;if(typeof instAgg==='function')instAgg()}
 $('#f-login').onsubmit=async e=>{e.preventDefault();$('#l-msg').textContent='';
   const u=$('#l-user').value.trim().toLowerCase();
   const {error}=await sb.auth.signInWithPassword({email:u+'@'+DOMINIO,password:$('#l-pass').value});
@@ -215,7 +228,7 @@ function tabs(){
   if(ME.ruolo==='admin')T.push(['utenti','Utenti']);
   $('#tabs').innerHTML=T.map(([k,l,n])=>`<button role="tab" data-t="${k}" aria-selected="${k===TAB}">${l}${n?`<span class="n">${n}</span>`:''}</button>`).join('');
   $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)vai(b.dataset.t)}}
-function vai(t){TAB=t;for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-selected',b.dataset.t===t);
+function vai(t){TAB=t;setTimeout(instAgg);for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-selected',b.dataset.t===t);
   ({scadenze:vScadenze,app:vApp,gas:vGas,tecnici:vTecnici,utenti:vUtenti})[t]();scrollTo(0,0)}
 
 function riga(a){const s=stato(a);
@@ -229,7 +242,7 @@ function vScadenze(){
   const nostre=D.app.filter(a=>a.proprietario==='magrini'&&a.stato==='attiva'&&a.frequenza_mesi);
   const per=c=>nostre.filter(a=>stato(a).c===c);
   const r=per('r'),o=per('o'),g90=per('g').filter(a=>gg(a.prossima_scadenza)<=90),g=per('g');
-  const ver=D.app.filter(a=>a.stato==='da_verificare');
+  const ver=D.app.filter(a=>a.stato==='da_verificare'&&!STORICO(a));
   const pat=D.tec.filter(t=>t.attivo&&t.scadenza&&gg(t.scadenza)<=180);
   const k=F.kpi;
   let sel=k==='r'?r:k==='o'?o:k==='90'?g90:k==='g'?g:null;
@@ -250,17 +263,16 @@ function vScadenze(){
 /* APPARECCHIATURE */
 function vApp(){
   $('#view').innerHTML=`<div class="cerca"><input id="q" type="search" placeholder="Cerca per nome, targa, matricola, codice Banca Dati, gas…" value="${esc(F.q)}"></div>
-  <div class="chips" id="fil">${[['magrini','Impianti'],['automezzo','Automezzi'],['cliente','Dai clienti'],['dismesse','Dismesse'],['tutte','Tutte']].map(([k,l])=>`<button data-f="${k}" aria-pressed="${F.tipo===k}">${l}</button>`).join('')}</div>
+  <div class="chips" id="fil">${[['controllo','Soggette a controllo'],['tutte','Tutte'],['storico','Storico vetrine']].map(([k,l])=>`<button data-f="${k}" aria-pressed="${F.tipo===k}">${l}</button>`).join('')}</div>
   <div id="res"></div>`;
   const disegna=()=>{const q=F.q.toLowerCase().replace(/\s+/g,'');
     let arr=D.app.filter(a=>{
-      if(F.tipo==='magrini')return a.proprietario==='magrini'&&a.tipo!=='automezzo'&&!['smantellata','venduta'].includes(a.stato);
-      if(F.tipo==='automezzo')return a.tipo==='automezzo'&&!['smantellata','venduta'].includes(a.stato);
-      if(F.tipo==='cliente')return a.proprietario==='cliente';
-      if(F.tipo==='dismesse')return ['smantellata','venduta'].includes(a.stato);
-      return true});
+      if(F.tipo==='storico')return STORICO(a);
+      if(F.tipo==='controllo')return !STORICO(a)&&a.stato==='attiva'&&a.frequenza_mesi;
+      return !STORICO(a)});
+    if(F.tipo==='controllo')arr.sort((x,y)=>(x.prossima_scadenza||'0').localeCompare(y.prossima_scadenza||'0'));
     if(q)arr=arr.filter(a=>[a.targhetta,a.codice_bd,a.matricola,a.marca,a.modello,a.gas,a.gas_originario,a.dettaglio,a.cliente_nome].join(' ').toLowerCase().replace(/\s+/g,'').includes(q));
-    $('#res').innerHTML=`<p class="nota">${arr.length} risultati</p>`+lista(arr);aggancia()};
+    $('#res').innerHTML=`<p class="nota">${arr.length} ${({controllo:'apparecchiature soggette al controllo perdite, in ordine di scadenza',tutte:'apparecchiature dell\'elenco impianti, comprese quelle senza obbligo e quelle dismesse',storico:'vetrine e banchi ricavati dai vecchi registri del gas: solo storico'})[F.tipo]}</p>`+lista(arr);aggancia()};
   $('#q').oninput=e=>{F.q=e.target.value;disegna()};
   $('#fil').onclick=e=>{const b=e.target.closest('button');if(!b)return;F.tipo=b.dataset.f;for(const x of $('#fil').children)x.setAttribute('aria-pressed',x===b);disegna()};
   disegna()}
@@ -338,7 +350,36 @@ $('#ov').onclick=e=>{if(e.target.id==='ov')history.back()};
 addEventListener('popstate',()=>{if(!$('#ov').hidden)chiudi()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)history.back()});
 
-avvia();
+/* installa come app */
+const INST={ev:null,KNO:'fg_inst_no',KOK:'fg_inst_ok'};
+const instApp=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: minimal-ui)').matches||navigator.standalone===true;
+function instTipo(){const ua=navigator.userAgent,ios=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(INST.ev)return 'auto';
+  if(ios)return /CriOS|FxiOS|EdgiOS|OPiOS/.test(ua)?'ios2':'ios';
+  if(/Android/.test(ua)&&/Firefox/.test(ua))return 'ffa';
+  if(/Macintosh/.test(ua)&&/Safari/.test(ua)&&!/Chrome|Chromium|Edg|Firefox/.test(ua))return 'mac';
+  return null}
+function instAgg(){const el=$('#inst');let ok=!instApp()&&!!instTipo();
+  if(ok){let no=0,fatto=false;try{no=+localStorage.getItem(INST.KNO)||0;fatto=!!localStorage.getItem(INST.KOK)}catch(e){}
+    if(fatto&&instTipo()!=='auto')ok=false;
+    if(Date.now()-no<30*864e5)ok=false}
+  if(ok)ok=!$('#s-login').hidden||(!$('#s-app').hidden&&TAB==='scadenze');
+  el.hidden=!ok;document.body.classList.toggle('hasinst',ok)}
+const INST_G={
+  ios:'<ol><li>Tocca <b>Condividi</b> <span class="ico">⬆︎</span> nella barra in basso di Safari.</li><li>Scorri e tocca <b>Aggiungi alla schermata Home</b>.</li><li>Tocca <b>Aggiungi</b> in alto a destra.</li></ol><p class="nota">L\'icona "F-gas" comparirà tra le tue app.</p>',
+  ios2:'<ol><li>Tocca <b>Condividi</b> <span class="ico">⬆︎</span> (vicino all\'indirizzo, oppure nel menu ⋯).</li><li>Tocca <b>Aggiungi alla schermata Home</b>.</li><li>Tocca <b>Aggiungi</b>.</li></ol><p class="nota">Se non trovi la voce, apri questa pagina con Safari e ripeti.</p>',
+  ffa:'<ol><li>Tocca il menu <b>⋮</b> di Firefox.</li><li>Tocca <b>Installa</b> (o <b>Aggiungi a schermata Home</b>).</li><li>Conferma con <b>Aggiungi</b>.</li></ol>',
+  mac:'<ol><li>Nella barra dei menu di Safari apri <b>File</b>.</li><li>Scegli <b>Aggiungi al Dock</b>.</li><li>Conferma con <b>Aggiungi</b>.</li></ol>'};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();INST.ev=e;instAgg()});
+addEventListener('appinstalled',()=>{INST.ev=null;try{localStorage.setItem(INST.KOK,'1')}catch(e){}$('#instg').hidden=true;instAgg()});
+$('#inst-x').onclick=()=>{try{localStorage.setItem(INST.KNO,String(Date.now()))}catch(e){}instAgg()};
+$('#inst-b').onclick=async()=>{const t=instTipo();if(!t)return;
+  if(t==='auto'){const ev=INST.ev;INST.ev=null;try{ev.prompt();const r=await ev.userChoice;if(r&&r.outcome==='accepted'){try{localStorage.setItem(INST.KOK,'1')}catch(e){}}}catch(e){}instAgg();return}
+  $('#instg-b').innerHTML=INST_G[t];$('#instg').hidden=false};
+$('#instg-ok').onclick=()=>{$('#instg').hidden=true};$('#instg').onclick=e=>{if(e.target.id==='instg')$('#instg').hidden=true};
+try{matchMedia('(display-mode: standalone)').addEventListener('change',instAgg)}catch(e){}
+
+avvia().then(instAgg);
 </script>
 </body>
 </html>
