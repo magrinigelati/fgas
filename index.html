@@ -197,7 +197,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-21k';
+const APP_VER='2026-12-21l';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -550,14 +550,14 @@ function vSchede(){const admin=ME.ruolo==='admin',L=D.seg;
 /* STRUMENTI */
 const statoStr=s=>{if(!s.attivo)return {c:'n',t:'dismesso'};if(!s.scadenza)return {c:'r',t:'mai verificato'};const n=gg(s.scadenza);
   if(n<0)return {c:'r',t:`scaduto da ${-n} gg`,n};if(n<=60)return {c:'o',t:`scade tra ${n} gg`,n};return {c:'g',t:dt(s.scadenza),n}};
-const nomeStr=s=>[s.marca,s.modello].filter(Boolean).join(' ')+(s.matricola?' · matr. '+s.matricola:'')+(s.identificativo?' · '+s.identificativo:'');
+const nomeStr=s=>[[s.marca,s.modello].filter(Boolean).join(' '),s.matricola?'matr. '+s.matricola:'',s.identificativo||''].filter(Boolean).join(' · ');
 function vStrumenti(){const admin=ME.ruolo==='admin';
-  const L=[...D.str].sort((a,b)=>(b.attivo-a.attivo)||(a.scadenza||'').localeCompare(b.scadenza||''));
-  const r=s=>{const t=statoStr(s);return `<button class="row" data-str="${s.id}"><span class="dot ${t.c}"></span><span class="t"><b>${esc(s.tipo)}</b><small>${esc(nomeStr(s))} · ${s.intervento==='T'?'taratura':'manutenzione'} ogni ${s.ciclo_mesi/12===1?'anno':s.ciclo_mesi/12+' anni'}</small></span><span class="bdg ${t.c}">${esc(t.t)}</span></button>`};
+  const L=[...D.str].sort((a,b)=>(b.attivo-a.attivo)||(F.ord==='nome'?(a.tipo||'').localeCompare(b.tipo||'','it',{sensitivity:'base'}):(a.scadenza||'').localeCompare(b.scadenza||'')||(a.tipo||'').localeCompare(b.tipo||'','it')));
+  const r=s=>{const t=statoStr(s);return `<button class="row" data-str="${s.id}"><span class="dot ${t.c}"></span><span class="t"><b>${esc(s.tipo)}</b><small>${esc([nomeStr(s),''].filter(Boolean).join(' · '))}${nomeStr(s)?' · ':''}${s.intervento==='T'?'taratura':'manutenzione'} ogni ${s.ciclo_mesi/12===1?'anno':s.ciclo_mesi/12+' anni'}</small></span><span class="bdg ${t.c}">${esc(t.t)}</span></button>`};
   $('#view').innerHTML=`${admin?'<button class="btn" id="b-nstr" style="margin-bottom:10px">+ Nuovo strumento</button>':''}
-    <div class="sez">Strumenti e attrezzature · in ordine di scadenza</div><div class="list">${L.map(r).join('')||'<div class="vuoto">Nessuno strumento</div>'}</div>
+    ${selOrd()}<div class="sez">Strumenti e attrezzature · in ordine di ${F.ord==='nome'?'nome':'scadenza'}</div><div class="list">${L.map(r).join('')||'<div class="vuoto">Nessuno strumento</div>'}</div>
     <p class="nota">Taratura: cercafughe ogni anno, gli altri strumenti di misura ogni 2 anni. Manutenzione delle attrezzature ogni anno. Arancione = scade entro 60 giorni.</p>`;
-  for(const b of document.querySelectorAll('[data-str]'))b.onclick=()=>schedaStr(+b.dataset.str);
+  agganciaOrd(vStrumenti);for(const b of document.querySelectorAll('[data-str]'))b.onclick=()=>schedaStr(+b.dataset.str);
   const n=$('#b-nstr');if(n)n.onclick=()=>modStr(null)}
 async function apriPdf(path){const w=window.open('','_blank');const {data,error}=await sb.storage.from('strumenti').createSignedUrl(path,300);
   if(error){w&&w.close();alert(error.message);return}if(w)w.location=data.signedUrl;else location.href=data.signedUrl}
