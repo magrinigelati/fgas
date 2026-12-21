@@ -53,6 +53,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
 .top .riga{display:flex;align-items:center;gap:10px;max-width:960px;margin:0 auto}
 .top h1{font-size:24px;flex:1}
 .top .chi{font-size:14px;opacity:.85}
+@media (max-width:380px){#cambiapw{display:none}}
 @media (max-width:520px){.top .chi{display:none}}
 .top .x#tema{font-size:18px;line-height:1;padding:4px 9px}
 .top .x{background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:5px 9px;font-size:14px;cursor:pointer}
@@ -139,18 +140,19 @@ body.hasinst main,body.hasinst #s-login{padding-bottom:calc(84px + env(safe-area
 
 <section id="s-pass" class="screen" hidden>
   <h1>Nuova password</h1>
-  <p>Al primo accesso scegli una password tua.</p>
+  <p id="p-txt">Al primo accesso scegli una password tua.</p>
   <form id="f-pass">
     <div class="field"><label for="p1">Nuova password (almeno 6 caratteri)</label><input id="p1" type="password" autocomplete="new-password" minlength="6" required></div>
     <div class="field"><label for="p2">Ripeti la password</label><input id="p2" type="password" autocomplete="new-password" minlength="6" required></div>
     <button class="btn main">Salva e continua</button>
     <div class="msg err" id="p-msg"></div>
   </form>
+  <p style="margin-top:14px" id="p-annulla" hidden><button type="button" class="btn" id="p-back">Annulla</button></p>
 </section>
 
 <div id="s-app" hidden>
 <header class="top">
-  <div class="riga"><h1>F-gas Magrini</h1><span class="chi" id="chi"></span><button class="x" id="tema" aria-label="Cambia tema">◐</button><button class="x" id="esci">Esci</button></div>
+  <div class="riga"><h1>F-gas Magrini</h1><span class="chi" id="chi"></span><button class="x" id="tema" aria-label="Cambia tema">◐</button><button class="x" id="cambiapw" title="Cambia password">Password</button><button class="x" id="esci">Esci</button></div>
   <nav class="tabs" role="tablist" id="tabs"></nav>
 </header>
 <main id="view"><div class="load">Caricamento…</div></main>
@@ -164,7 +166,7 @@ body.hasinst main,body.hasinst #s-login{padding-bottom:calc(84px + env(safe-area
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-21a';
+const APP_VER='2026-12-21b';
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -191,7 +193,9 @@ $('#f-login').onsubmit=async e=>{e.preventDefault();$('#l-msg').textContent='';
 $('#f-pass').onsubmit=async e=>{e.preventDefault();const a=$('#p1').value,b=$('#p2').value;
   if(a!==b){$('#p-msg').textContent='Le due password non coincidono';return}
   const {error}=await sb.auth.updateUser({password:a});if(error){$('#p-msg').textContent=error.message;return}
-  await sb.rpc('password_cambiata');avvia()};
+  await sb.rpc('password_cambiata');if(!$('#p-annulla').hidden){$('#p-annulla').hidden=true;mostra('#s-app');alert('Password cambiata');return}avvia()};
+$('#cambiapw').onclick=()=>{$('#f-pass').reset();$('#p-msg').textContent='';$('#p-txt').textContent='Scegli la nuova password per entrare nel portale.';$('#p-annulla').hidden=false;mostra('#s-pass')};
+$('#p-back').onclick=()=>mostra('#s-app');
 $('#esci').onclick=async()=>{await sb.auth.signOut();location.reload()};
 
 async function avvia(){
