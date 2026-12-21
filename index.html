@@ -201,7 +201,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-21r';
+const APP_VER='2026-12-21s';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -292,7 +292,7 @@ function vScadenze(){
   const per=c=>nostre.filter(a=>stato(a).c===c);
   const r=per('r'),o=per('o'),g90=per('g').filter(a=>gg(a.prossima_scadenza)<=90),g=per('g');
   const ver=D.app.filter(a=>a.stato==='da_verificare'&&!STORICO(a));
-  const pat=D.tec.filter(t=>t.attivo&&t.scadenza&&gg(t.scadenza)<=180);
+
   const k=F.kpi;
   let sel=k==='r'?r:k==='o'?o:k==='90'?g90:k==='g'?g:null;
   const ord=arr=>[...arr].sort((a,b)=>(a.prossima_scadenza||'0').localeCompare(b.prossima_scadenza||'0'));
@@ -304,7 +304,6 @@ function vScadenze(){
   ${sel?`<div class="sez">${{r:'Scadute',o:'In scadenza entro 30 giorni','90':'In scadenza entro 90 giorni',g:'In regola'}[k]}</div>${selOrd()}${lista(ORDINA(sel),'Niente in questo gruppo')}`:
   `<div class="sez">Prossimi controlli perdite</div>${lista(ord([...r,...o,...g]).slice(0,12))}
    <p class="nota">${nostre.length} apparecchiature nostre con controllo obbligatorio. Tocca un riquadro sopra per vedere il gruppo.</p>`}
-  ${pat.length?`<div class="sez">Patentini in scadenza</div><div class="list">${pat.map(t=>{const n=gg(t.scadenza);const c=n<0?'r':n<=60?'o':'g';return `<div class="row"><span class="dot ${c}"></span><span class="t"><b>${esc(t.cognome+' '+t.nome)}</b><small>${esc(t.certificato||'')}</small></span><span class="bdg ${c}">${dt(t.scadenza)}</span></div>`}).join('')}</div>`:''}
   ${ver.length?`<div class="sez">Da verificare</div>${lista(ver)}`:''}`;
   for(const b of document.querySelectorAll('.kpi button'))b.onclick=()=>{F.kpi=F.kpi===b.dataset.k?null:b.dataset.k;vScadenze()};
   agganciaOrd(vScadenze);aggancia()}
