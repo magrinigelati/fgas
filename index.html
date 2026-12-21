@@ -117,7 +117,7 @@ main{max-width:960px;margin:0 auto;padding:14px 14px 80px}
 .mov .d{width:84px;flex:none;color:var(--muted)}
 .mov .q{flex:none;font-weight:600;min-width:70px;text-align:right}
 .mov .q.p{color:var(--green)}.mov .q.m{color:var(--red)}
-.mov .w{flex:1;min-width:0}
+.mov .w{flex:1;min-width:0}.mov .bolla{display:block;font-size:14px;margin-top:2px}
 .nota{font-size:14px;color:var(--muted);margin:6px 2px}
 .pw{font:700 26px var(--f-display);letter-spacing:.05em;background:var(--ice);padding:8px 12px;border-radius:8px;display:inline-block;margin:6px 0}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -197,7 +197,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-21l';
+const APP_VER='2026-12-21m';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -350,13 +350,29 @@ function vGas(){
 
 async function movGas(g){
   apri(`<div class="hd"><h2>${esc(g)}</h2><button class="chiudi" aria-label="Chiudi">×</button></div><div class="chips" id="mf"><button data-f="" aria-pressed="true">Tutti</button><button data-f="carico" aria-pressed="false">Carichi</button><button data-f="scarico" aria-pressed="false">Scarichi</button></div><div id="ml" class="list"><div class="load">Caricamento…</div></div>`);
-  const {data}=await sb.from('movimenti_gas').select('data,tipo,causale,kg,fornitore,ddt,destinazione_testo,apparecchiatura_id').eq('gas',g).order('data',{ascending:false}).order('id',{ascending:false});
+  const {data}=await sb.from('movimenti_gas').select('id,data,tipo,causale,kg,fornitore,ddt,bolla,destinazione_testo,apparecchiatura_id').eq('gas',g).order('data',{ascending:false}).order('id',{ascending:false});
   const nome=id=>{const a=D.app.find(x=>x.id===id);return a?a.targhetta:''};
-  const dis=f=>{const arr=(data||[]).filter(m=>!f||m.tipo===f);
-    $('#ml').innerHTML=arr.length?arr.map(m=>{const p=m.tipo==='carico';
-      const w=m.causale==='giacenza_iniziale'?'Giacenza iniziale':p?`${esc(m.fornitore||'Carico')}${m.ddt?' · DDT '+esc(m.ddt):''}`:esc(nome(m.apparecchiatura_id)||m.destinazione_testo||'Scarico');
-      return `<div class="mov"><span class="d">${dt(m.data)}</span><span class="w">${w}</span><span class="q ${p?'p':'m'}">${p?'+':'−'}${num(m.kg)}</span></div>`}).join(''):'<div class="vuoto">Nessun movimento</div>'};
+  const puo=['admin','tecnico'].includes(ME.ruolo),admin=ME.ruolo==='admin';let filtro='';
+  const dis=f=>{filtro=f;const arr=(data||[]).filter(m=>!f||m.tipo===f);
+    $('#ml').innerHTML=arr.length?arr.map(m=>{const p=m.tipo==='carico',ini=m.causale==='giacenza_iniziale';
+      const w=ini?'Giacenza iniziale':p?`${esc(m.fornitore||(m.causale==='recupero'?'Gas recuperato':'Carico'))}${m.ddt?' · DDT '+esc(m.ddt):''}`:esc(nome(m.apparecchiatura_id)||m.destinazione_testo||'Scarico');
+      const bl=p&&!ini?(m.bolla?`<span class="bolla"><button class="lnk" data-vb="${esc(m.bolla)}">📄 vedi bolla</button>${admin?` · <label class="lnk">sostituisci<input type="file" hidden accept="image/*,application/pdf" data-ub="${m.id}"></label>`:''}</span>`
+        :puo&&m.causale!=='recupero'?`<span class="bolla"><label class="lnk">📷 allega bolla<input type="file" hidden accept="image/*,application/pdf" data-ub="${m.id}"></label></span>`:''):'';
+      return `<div class="mov"><span class="d">${dt(m.data)}</span><span class="w">${w}${bl}</span><span class="q ${p?'p':'m'}">${p?'+':'−'}${num(m.kg)}</span></div>`}).join(''):'<div class="vuoto">Nessun movimento</div>';
+    for(const b of $('#ml').querySelectorAll('[data-vb]'))b.onclick=()=>apriFile('bolle',b.dataset.vb);
+    for(const i of $('#ml').querySelectorAll('[data-ub]'))i.onchange=async()=>{const f=i.files[0];if(!f)return;const lab=i.parentElement;lab.firstChild.textContent='caricamento…';
+      try{const path=await caricaBolla(+i.dataset.ub,f);const m=data.find(x=>x.id==i.dataset.ub);m.bolla=path;dis(filtro)}catch(x){alert('Bolla non caricata: '+x.message);dis(filtro)}}};
   dis('');$('#mf').onclick=e=>{const b=e.target.closest('button');if(!b)return;for(const x of $('#mf').children)x.setAttribute('aria-pressed',x===b);dis(b.dataset.f)}}
+/* foto ridotte a 2000 px in JPEG, i PDF restano come sono */
+async function riduci(f){if(!/^image\//.test(f.type)||f.type==='image/gif')return f;
+  try{const bm=await createImageBitmap(f);const k=Math.min(1,2000/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
+    c.getContext('2d').drawImage(bm,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));return b&&b.size<f.size?new File([b],f.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):f}catch(e){return f}}
+async function caricaBolla(id,f){f=await riduci(f);if(f.size>10e6)throw new Error('file troppo grande (massimo 10 MB)');
+  const path=`carichi/${id}/${Date.now()}-${f.name.replace(/[^\w.\-]+/g,'_')}`;
+  const up=await sb.storage.from('bolle').upload(path,f,{contentType:f.type||'application/octet-stream'});if(up.error)throw up.error;
+  const r=await sb.rpc('allega_bolla',{p_mov:id,p_path:path});if(r.error)throw r.error;return path}
+async function apriFile(bucket,path){const w=window.open('','_blank');const {data,error}=await sb.storage.from(bucket).createSignedUrl(path,300);
+  if(error){w&&w.close();alert(error.message);return}if(w)w.location=data.signedUrl;else location.href=data.signedUrl}
 
 /* TECNICI */
 function vTecnici(){
