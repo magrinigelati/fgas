@@ -83,6 +83,7 @@ main{max-width:960px;margin:0 auto;padding:14px 14px 80px}
 .cerca{display:flex;gap:8px;margin-bottom:10px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .chips button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:14px;cursor:pointer}
+.chips.ordina{align-items:center}.chips.ordina span{font-size:13px;color:var(--muted,#666);margin-right:2px}
 .chips button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .vuoto{padding:24px;text-align:center;color:var(--muted)}
 .gas{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
@@ -166,7 +167,7 @@ body.hasinst main,body.hasinst #s-login{padding-bottom:calc(84px + env(safe-area
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-21b';
+const APP_VER='2026-12-21c';
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -176,7 +177,10 @@ const dt=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'';
 const kg=n=>n==null?'':Number(n).toLocaleString('it-IT',{maximumFractionDigits:2})+' kg';
 const num=n=>n==null?'':Number(n).toLocaleString('it-IT',{maximumFractionDigits:2});
 const GAS_NOME=g=>g||'gas non indicato';
-let ME=null, D={app:[],gas:[],tec:[]}, TAB='scadenze', F={q:'',tipo:'controllo',kpi:null};
+let ME=null, D={app:[],gas:[],tec:[]}, TAB='scadenze', F={q:'',tipo:'controllo',kpi:null,ord:'scadenza'};
+const ORDINA=arr=>[...arr].sort(F.ord==='nome'?(x,y)=>(x.targhetta||'').localeCompare(y.targhetta||'','it',{numeric:true,sensitivity:'base'}):(x,y)=>(x.prossima_scadenza||'9999').localeCompare(y.prossima_scadenza||'9999')||(x.targhetta||'').localeCompare(y.targhetta||'','it',{numeric:true}));
+const selOrd=()=>`<div class="chips ordina" id="ord"><span>Ordina per</span>${[['scadenza','Scadenza'],['nome','Nome']].map(([k,l])=>`<button data-o="${k}" aria-pressed="${F.ord===k}">${l}</button>`).join('')}</div>`;
+function agganciaOrd(fn){const el=$('#ord');if(el)el.onclick=e=>{const b=e.target.closest('button');if(!b)return;F.ord=b.dataset.o;fn()}}
 const STORICO=a=>a.fonte==='storico registri gas';
 
 /* tema */
@@ -256,29 +260,30 @@ function vScadenze(){
     <button class="o" data-k="o" aria-pressed="${k==='o'}"><b>${o.length}</b><span>entro 30 gg</span></button>
     <button data-k="90" aria-pressed="${k==='90'}"><b>${g90.length}</b><span>entro 90 gg</span></button>
     <button class="g" data-k="g" aria-pressed="${k==='g'}"><b>${g.length}</b><span>in regola</span></button></div>
-  ${sel?`<div class="sez">${{r:'Scadute',o:'In scadenza entro 30 giorni','90':'In scadenza entro 90 giorni',g:'In regola'}[k]}</div>${lista(ord(sel),'Niente in questo gruppo')}`:
+  ${sel?`<div class="sez">${{r:'Scadute',o:'In scadenza entro 30 giorni','90':'In scadenza entro 90 giorni',g:'In regola'}[k]}</div>${selOrd()}${lista(ORDINA(sel),'Niente in questo gruppo')}`:
   `<div class="sez">Prossimi controlli perdite</div>${lista(ord([...r,...o,...g]).slice(0,12))}
    <p class="nota">${nostre.length} apparecchiature nostre con controllo obbligatorio. Tocca un riquadro sopra per vedere il gruppo.</p>`}
   ${pat.length?`<div class="sez">Patentini in scadenza</div><div class="list">${pat.map(t=>{const n=gg(t.scadenza);const c=n<0?'r':n<=60?'o':'g';return `<div class="row"><span class="dot ${c}"></span><span class="t"><b>${esc(t.cognome+' '+t.nome)}</b><small>${esc(t.certificato||'')}</small></span><span class="bdg ${c}">${dt(t.scadenza)}</span></div>`}).join('')}</div>`:''}
   ${ver.length?`<div class="sez">Da verificare</div>${lista(ver)}`:''}`;
   for(const b of document.querySelectorAll('.kpi button'))b.onclick=()=>{F.kpi=F.kpi===b.dataset.k?null:b.dataset.k;vScadenze()};
-  aggancia()}
+  agganciaOrd(vScadenze);aggancia()}
 
 /* APPARECCHIATURE */
 function vApp(){
   $('#view').innerHTML=`<div class="cerca"><input id="q" type="search" placeholder="Cerca per nome, targa, matricola, codice Banca Dati, gas…" value="${esc(F.q)}"></div>
   <div class="chips" id="fil">${[['controllo','Soggette a controllo'],['tutte','Tutte'],['storico','Storico vetrine']].map(([k,l])=>`<button data-f="${k}" aria-pressed="${F.tipo===k}">${l}</button>`).join('')}</div>
-  <div id="res"></div>`;
+  ${selOrd()}<div id="res"></div>`;
   const disegna=()=>{const q=F.q.toLowerCase().replace(/\s+/g,'');
     let arr=D.app.filter(a=>{
       if(F.tipo==='storico')return STORICO(a);
       if(F.tipo==='controllo')return !STORICO(a)&&a.stato==='attiva'&&a.frequenza_mesi;
       return !STORICO(a)});
-    if(F.tipo==='controllo')arr.sort((x,y)=>(x.prossima_scadenza||'0').localeCompare(y.prossima_scadenza||'0'));
+    arr=ORDINA(arr);
     if(q)arr=arr.filter(a=>[a.targhetta,a.codice_bd,a.matricola,a.marca,a.modello,a.gas,a.gas_originario,a.dettaglio,a.cliente_nome].join(' ').toLowerCase().replace(/\s+/g,'').includes(q));
-    $('#res').innerHTML=`<p class="nota">${arr.length} ${({controllo:'apparecchiature soggette al controllo perdite, in ordine di scadenza',tutte:'apparecchiature dell\'elenco impianti, comprese quelle senza obbligo e quelle dismesse',storico:'vetrine e banchi ricavati dai vecchi registri del gas: solo storico'})[F.tipo]}</p>`+lista(arr);aggancia()};
+    $('#res').innerHTML=`<p class="nota">${arr.length} ${({controllo:'apparecchiature soggette al controllo perdite, in ordine di '+(F.ord==='nome'?'nome':'scadenza'),tutte:'apparecchiature dell\'elenco impianti, comprese quelle senza obbligo e quelle dismesse',storico:'vetrine e banchi ricavati dai vecchi registri del gas: solo storico'})[F.tipo]}</p>`+lista(arr);aggancia()};
   $('#q').oninput=e=>{F.q=e.target.value;disegna()};
   $('#fil').onclick=e=>{const b=e.target.closest('button');if(!b)return;F.tipo=b.dataset.f;for(const x of $('#fil').children)x.setAttribute('aria-pressed',x===b);disegna()};
+  agganciaOrd(()=>{for(const x of $('#ord').querySelectorAll('button'))x.setAttribute('aria-pressed',x.dataset.o===F.ord);disegna()});
   disegna()}
 
 async function scheda(id){
