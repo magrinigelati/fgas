@@ -177,7 +177,7 @@ body.hasinst main,body.hasinst #s-login{padding-bottom:calc(84px + env(safe-area
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-21g';
+const APP_VER='2026-12-21h';
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -233,6 +233,7 @@ async function carica(){
 function stato(a){
   if(a.stato==='smantellata'||a.stato==='venduta')return {c:'n',t:a.stato==='venduta'?'venduta':'smantellata'};
   if(a.stato==='da_verificare')return {c:'n',t:'da verificare'};
+  if(a.stato==='non_seguita')return {c:'n',t:'non più seguita'};
   if(!a.frequenza_mesi)return {c:'n',t:'nessun obbligo'};
   if(!a.prossima_scadenza)return {c:'r',t:'mai controllata'};
   const n=gg(a.prossima_scadenza);
