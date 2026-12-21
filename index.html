@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0f5e6e">
-<script>try{const s=JSON.parse(localStorage.getItem('fg_tema'));if(s)document.documentElement.dataset.theme=s}catch(e){}</script>
+<script>/* tema chiaro di partenza, anche se il telefono è scuro; il pulsante tema resta */let _t='light';try{_t=JSON.parse(localStorage.getItem('fg_tema'))||'light'}catch(e){}document.documentElement.dataset.theme=_t</script>
 <title>Portale F-gas Magrini</title>
 <meta name="description" content="Impianti, scadenze dei controlli perdite e giacenze dei gas refrigeranti.">
 <meta property="og:type" content="website">
@@ -177,7 +177,7 @@ body.hasinst main,body.hasinst #s-login{padding-bottom:calc(84px + env(safe-area
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-21f';
+const APP_VER='2026-12-21g';
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
