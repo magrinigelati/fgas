@@ -197,7 +197,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-21n';
+const APP_VER='2026-12-21o';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -343,14 +343,58 @@ async function scheda(id){
 
 /* interventi dell'apparecchiatura, con la dichiarazione PDF */
 const TIPI_N={installazione:'Installazione',manutenzione:'Manutenzione',riparazione:'Riparazione',controllo_perdite:'Controllo perdite',smantellamento:'Smantellamento'};
-async function interventiApp(id){const {data}=await sb.from('interventi').select('id,data,tipi,esito_perdite,gas_aggiunto,kg_aggiunto,kg_recuperato,pdf_bd').eq('apparecchiatura_id',id).order('data',{ascending:false});
+async function interventiApp(id){const {data}=await sb.from('interventi').select('id,data,tipi,esito_perdite,gas_aggiunto,kg_aggiunto,kg_recuperato,pdf_bd,pdf_modulo,segnalazione_id').eq('apparecchiatura_id',id).order('data',{ascending:false});
   const el=$('#si');if(!el)return;const admin=ME.ruolo==='admin';
+  const doc=(i,col,nome)=>{const v=i[col];const vedi=v?`<button class="lnk" data-vd="${esc(v)}">${nome}</button>`:col==='pdf_modulo'&&i.segnalazione_id?`<button class="lnk" data-st="${i.segnalazione_id}">${nome}</button>`:'';
+    const up=admin?`<label class="lnk">${v?'sostituisci':'allega '+(col==='pdf_bd'?'dichiarazione':'modulo')}<input type="file" hidden accept="application/pdf,image/*" data-ud="${i.id}" data-col="${col}"></label>`:'';
+    return [vedi,up].filter(Boolean).join(' · ')};
   el.innerHTML=(data||[]).length?data.map(i=>`<div class="mov"><span class="d">${dt(i.data)}</span><span class="w">${esc((i.tipi||[]).map(t=>TIPI_N[t]||t).join(', '))}${i.esito_perdite?' · '+(i.esito_perdite==='nessuna'?'nessuna perdita':'perdita rilevata'):''}${i.kg_aggiunto?' · aggiunti '+kg(i.kg_aggiunto):''}${i.kg_recuperato?' · recuperati '+kg(i.kg_recuperato):''}
-    <span class="bolla">${i.pdf_bd?`<button class="lnk" data-vd="${esc(i.pdf_bd)}">📄 dichiarazione</button>`:''}${admin?`${i.pdf_bd?' · ':''}<label class="lnk">${i.pdf_bd?'sostituisci':'allega dichiarazione'}<input type="file" hidden accept="application/pdf,image/*" data-ud="${i.id}"></label>`:''}</span></span></div>`).join(''):'<div class="vuoto">Nessun intervento registrato</div>';
+    ${[doc(i,'pdf_bd','📄 dichiarazione Banca Dati'),doc(i,'pdf_modulo','📝 modulo del tecnico')].filter(Boolean).map(x=>`<span class="bolla">${x}</span>`).join('')}</span></div>`).join(''):'<div class="vuoto">Nessun intervento registrato</div>';
   for(const b of el.querySelectorAll('[data-vd]'))b.onclick=()=>apriFile('documenti',b.dataset.vd);
-  for(const x of el.querySelectorAll('[data-ud]'))x.onchange=async()=>{const f=x.files[0];if(!f)return;try{const f2=await riduci(f);const path=`interventi/${x.dataset.ud}/${Date.now()}-${f2.name.replace(/[^\w.\-]+/g,'_')}`;
+  for(const b of el.querySelectorAll('[data-st]'))b.onclick=()=>stampaModulo(+b.dataset.st);
+  for(const x of el.querySelectorAll('[data-ud]'))x.onchange=async()=>{const f=x.files[0];if(!f)return;try{const f2=await riduci(f);const path=`interventi/${x.dataset.ud}/${x.dataset.col==='pdf_bd'?'bd':'modulo'}-${Date.now()}-${f2.name.replace(/[^\w.\-]+/g,'_')}`;
     const up=await sb.storage.from('documenti').upload(path,f2,{contentType:f2.type||'application/pdf'});if(up.error)throw up.error;
-    const r=await sb.from('interventi').update({pdf_bd:path}).eq('id',x.dataset.ud);if(r.error)throw r.error;interventiApp(id)}catch(e){alert('Non caricato: '+e.message)}}}
+    const r=await sb.from('interventi').update({[x.dataset.col]:path}).eq('id',x.dataset.ud);if(r.error)throw r.error;interventiApp(id)}catch(e){alert('Non caricato: '+e.message)}}}
+
+/* modulo del tecnico stampabile (stesso schema del modulo cartaceo Banca Dati) */
+async function stampaModulo(segId){const w=window.open('','_blank');
+  const {data:sg,error}=await sb.from('segnalazioni').select('*').eq('id',segId).single();if(error||!sg){w&&w.close();alert(error?error.message:'Scheda non trovata');return}
+  const d=sg.dati||{},c=d.cliente||{},a=d.app||{},iv=d.int||{},t=iv.tipi||[];const X=b=>b?'☒':'☐';const v=x=>esc(x==null||x===''?'—':x);
+  const nt=id=>{const x=D.tec.find(y=>String(y.id)===String(id));return x?`${x.cognome} ${x.nome} · ${x.codice_fiscale||''}`:''};
+  const sn=x=>`${X(x==='si')} SÌ ${X(x==='no')} NO`;const ag=iv.aggiunti||{},rg=(ag.righe||[]).filter(r=>r&&r.gas);
+  const tipo=L=>L.map(([k,l])=>`${X(a.categoria===k)} ${l}`).join(' &nbsp; ');
+  const html=`<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Modulo intervento n. ${sg.id}</title><style>
+    body{font:12px/1.45 Arial,sans-serif;color:#111;margin:18mm 14mm}h1{font-size:16px;text-align:center;margin:0 0 10px}h2{font-size:12px;text-align:center;text-decoration:underline;margin:12px 0 4px}
+    .r{margin:3px 0}.b{border:1px solid #333;padding:6px 8px;margin:8px 0}b{font-weight:700}.n{color:#555;font-size:11px}@media print{.np{display:none}}</style></head><body>
+    <p class="np"><button onclick="print()">Stampa o salva in PDF</button></p>
+    <h1>BANCA DATI FGAS INSERIMENTO INTERVENTO</h1>
+    <div class="r">DATA INTERVENTO: <b>${dt(d.data)}</b> <span class="n">· scheda portale n. ${sg.id} · stato: ${esc((ST_SCH[sg.stato]||[,''])[1])}</span></div>
+    <h2>DATI CLIENTE (PROPRIETARIO DELL'APPARECCHIATURA)</h2>
+    <div class="r">CODICE FISCALE: <b>${v(c.cf)}</b> &nbsp; NOME/RAGIONE SOCIALE: <b>${v(c.nome)}</b></div><div class="r">EMAIL: <b>${v(c.email)}</b> &nbsp; REFERENTE: <b>${v(c.referente)}</b></div>
+    ${c.u_nome?`<div class="r">UTILIZZATORE: <b>${v(c.u_nome)}</b> · CF <b>${v(c.u_cf)}</b> · EMAIL <b>${v(c.u_email)}</b></div>`:''}
+    <h2>DATI APPARECCHIATURA</h2>
+    <div class="r">Apparecchiatura: <b>${v(a.nome)}</b></div><div class="r">CODICE UNIVOCO: <b>${v(a.codice_bd)}</b></div>
+    <div class="r">MATRICOLA: <b>${v(a.matricola)}</b> &nbsp; MARCA: <b>${v(a.marca)}</b> &nbsp; N° CIRCUITI: <b>${v(a.n_circuiti)}</b></div>
+    <div class="r">PROVINCIA: <b>${v(a.provincia)}</b> &nbsp; COMUNE: <b>${v(a.comune)}</b> &nbsp; INDIRIZZO: <b>${v(a.indirizzo)}</b> &nbsp; CIVICO: <b>${v(a.civico)}</b></div>
+    <div class="r">CARICA MASSIMA DI GAS (KG): <b>${v(a.carica_kg)}</b> &nbsp; TIPO GAS: <b>${v(a.gas)}</b></div>${a.gas2?`<div class="r">CARICA MASSIMA DI GAS (KG): <b>${v(a.carica2_kg)}</b> &nbsp; TIPO GAS: <b>${v(a.gas2)}</b></div>`:''}
+    <div class="r"><b>TIPO APPARECCHIATURA:</b> ${tipo(CAT)}</div><div class="r"><b>DESTINAZIONE D'USO:</b> ${DEST.map(([k,l])=>`${X(a.destinazione===k)} ${l}`).join(' &nbsp; ')}</div>
+    <div class="r">APPARECCHIATURA ERMETICAMENTE SIGILLATA ${sn(a.ermetica)} &nbsp; SISTEMA DI RILEVAMENTO PERDITE ${sn(a.rilevamento)}</div>
+    <div class="r">DATA DI INSTALLAZIONE: <b>${v(a.data_installazione)}</b></div>
+    <h2>PERSONALE CERTIFICATO INTERVENUTO</h2><div class="r"><b>${esc((d.tecnici||[]).filter(Boolean).map(nt).join(' / ')||'—')}</b></div>
+    <h2>INTERVENTO</h2>
+    <div class="b"><b>${X(t.includes('installazione'))} INSTALLAZIONE / ${X(t.includes('manutenzione'))} MANUTENZIONE / ${X(t.includes('riparazione'))} RIPARAZIONE</b>
+      ${t.includes('installazione')?`<div class="r">L'INSTALLATORE HA ANCHE VENDUTO L'APPARECCHIATURA? ${sn((iv.vendita||{}).si)} · DATA FATTURA: <b>${v(dt((iv.vendita||{}).data))}</b> · NUMERO: <b>${v((iv.vendita||{}).numero)}</b></div>`:''}
+      <div class="r">FGAS PRESENTI ${sn((iv.presenti||{}).si)} · gas: <b>${v((iv.presenti||{}).gas)}</b> quantità (kg): <b>${v((iv.presenti||{}).kg)}</b></div>
+      <div class="r">FGAS RECUPERATI ${sn((iv.recuperati||{}).si)} · gas: <b>${v((iv.recuperati||{}).gas)}</b> quantità (kg): <b>${v((iv.recuperati||{}).kg)}</b></div>
+      <div class="r">FGAS AGGIUNTI ${sn(ag.si)} · PROVENIENZA: ${X(ag.provenienza==='propri')} PROPRI ${X(ag.provenienza==='cliente')} FORNITI DAL CLIENTE</div>
+      ${(rg.length?rg:[{}]).map(r=>`<div class="r">gas: <b>${v(r.gas)}</b> quantità (kg): <b>${v(r.kg)}</b> ${X(r.origine==='vergine')} VERGINE ${X(r.origine==='rigenerato')} RIGENERATO ${X(r.origine==='riciclato')} RICICLATO</div>`).join('')}
+      ${ag.impianto&&ag.impianto.nome?`<div class="r">IMPIANTO DI PROVENIENZA: <b>${v(ag.impianto.nome)}</b> · CERTIFICATO <b>${v(ag.impianto.certificato)}</b> · ${v([ag.impianto.indirizzo,ag.impianto.civico,ag.impianto.comune,ag.impianto.provincia].filter(Boolean).join(' '))}</div>`:''}</div>
+    <div class="b"><b>${X(t.includes('controllo_perdite'))} CONTROLLO PERDITE</b> · ESITO: ${X(iv.esito==='nessuna')} NESSUNA PERDITA ${X(iv.esito==='rilevata')} PERDITA RILEVATA</div>
+    <div class="b"><b>${X(t.includes('smantellamento'))} SMANTELLAMENTO</b><div class="r">FGAS RECUPERATI ${sn((iv.smant||{}).si)} · gas: <b>${v((iv.smant||{}).gas)}</b> quantità (kg): <b>${v((iv.smant||{}).kg)}</b></div>
+      <div class="r">MISURA ADOTTATA: ${MISURE.map(([k,l])=>`${X((iv.smant||{}).misura===k)} ${l.toLowerCase()}`).join(' &nbsp; ')}</div></div>
+    <div class="r">OSSERVAZIONI: <b>${v(d.osservazioni)}</b></div>
+    <p class="n">Compilato dal portale F-gas Magrini da ${esc(nomeUt(sg.autore))} il ${dt(sg.created_at)}${sg.gestita_il?` · approvato il ${dt(sg.gestita_il)}`:''}.</p></body></html>`;
+  if(w){w.document.open();w.document.write(html);w.document.close()}else alert('Consenti le finestre popup per vedere il modulo')}
 
 /* importazione una tantum dei PDF della Banca Dati (zip) */
 async function importaBD(file,log){
@@ -556,6 +600,7 @@ function apriModulo(seg){const admin=ME.ruolo==='admin';
   $('#view').innerHTML=`<button class="btn" id="m-indietro">← Schede</button>
     <h2 class="titolo">${seg?`Scheda n. ${seg.id}`:'Nuova scheda intervento'}</h2>
     ${seg?`<p class="nota">Inviata da ${esc(nomeUt(seg.autore))} il ${dt(seg.created_at)} · <span class="bdg ${s[0]}">${s[1]}</span>${seg.gestita_il?` · gestita il ${dt(seg.gestita_il)}`:''}</p>`:''}
+    ${seg?`<p><button class="btn" id="m-stampa">📝 Modulo in PDF</button></p>`:''}
     ${seg&&seg.nota_admin?`<div class="card avviso"><b>Nota dell'amministratore:</b> ${esc(seg.nota_admin)}</div>`:''}
     ${scad!=null?`<div class="card avviso">Da registrare in Banca Dati entro il <b>${dt(piu30(d.data))}</b> (${scad<0?`scaduto da ${-scad} gg`:scad===0?'oggi':`tra ${scad} gg`}).${ctrl?` Dopo la riparazione serve un controllo perdite entro il <b>${dt(piuMese(d.data))}</b>.`:''}</div>`:''}
     <form id="modulo" ${mod?'':'inert class="sola"'}></form>
@@ -568,6 +613,7 @@ function apriModulo(seg){const admin=ME.ruolo==='admin';
       :`<button class="btn main" id="b-invia">${seg?'Salva e reinvia':'Invia la scheda'}</button>${seg?'<div class="riga-b"><button class="btn" id="b-annulla">Annulla scheda</button></div>':''}<p class="nota">Dopo l'invio non cambia niente nel portale finché l'amministratore non approva.</p>`}
       <div class="msg err" id="m-msg"></div></div>`:''}`;
   $('#m-indietro').onclick=()=>vai('schede');disegna();scrollTo(0,0);
+  if($('#m-stampa'))$('#m-stampa').onclick=()=>stampaModulo(seg.id);
   const msg=t=>{$('#m-msg').textContent=t};
   const okDati=()=>{const d=leggi(),e=controlla(d);if(e.length){msg('Mancano: '+[...new Set(e)].join(', '));return null}return d};
   const fine=async t=>{await carica();tabs();vai('schede');if(t)setTimeout(()=>alert(t),50)};
