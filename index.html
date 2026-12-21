@@ -145,6 +145,9 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 .pill span{display:inline-block;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 12px;font-size:14px;cursor:pointer}
 .pill input:checked+span{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .pill input:focus-visible+span{outline:2px solid var(--accent)}
+.pills.big .pill span{font-size:16px;font-weight:600;padding:10px 18px}
+.pills.altri{margin-top:10px;align-items:center}.pills.altri .nota{margin:0 4px 0 0}
+.pill.small span{font-size:13px;padding:5px 10px;opacity:.85}.pill.small input:checked+span{opacity:1}
 .grid3{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px}@media (max-width:480px){.grid3{grid-template-columns:1fr 1fr}}
 .lnk{border:0;background:none;color:var(--accent);text-decoration:underline;cursor:pointer;padding:0;font-size:14px}
 .avviso{background:var(--orange-bg);border-color:var(--orange)}
@@ -198,7 +201,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-21q';
+const APP_VER='2026-12-21r';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -563,7 +566,8 @@ function moduloHTML(){const d=SCH.dati,ap=d.app,iv=d.int,t=iv.tipi,imr=['install
       ${fld('Data di installazione (se non nota, l\'anno anche approssimativo)','app.data_installazione',{req:1,nd:1,ph:'es. 2015 oppure 12/03/2015'})}`:''}
   </div>
   <div class="card"><h3>Personale certificato</h3><div class="grid2">${[0,1].map(i=>`<div class="field"><label>${i?'Secondo tecnico':(!ME.tecnico_id&&ME.ruolo!=='admin'?'A nome di quale tecnico certificato':'Tecnico')}${i?'':' <i class="req">*</i>'}</label><select data-k="tecnici.${i}"${!admin&&i===0&&ME.tecnico_id?' disabled':''}><option value="">${i?'nessuno':'scegli'}</option>${D.tec.map(x=>`<option value="${x.id}"${String(d.tecnici[i]||'')===String(x.id)?' selected':''}>${esc(x.cognome+' '+x.nome)} · ${esc(x.codice_fiscale||'')}</option>`).join('')}</select></div>`).join('')}</div></div>
-  <div class="card"><h3>Intervento <i class="req">*</i></h3><div class="pills">${TIPI.map(([c,l])=>`<label class="pill"><input type="checkbox" data-tipo="${c}"${t.includes(c)?' checked':''}><span>${l}</span></label>`).join('')}</div>
+  <div class="card"><h3>Intervento <i class="req">*</i></h3>${(()=>{const pill=(c,cl='')=>`<label class="pill${cl}"><input type="checkbox" data-tipo="${c}"${t.includes(c)?' checked':''}><span>${lab(TIPI,c)}</span></label>`;
+     return `<div class="pills big">${['controllo_perdite','riparazione'].map(c=>pill(c)).join('')}</div><div class="pills altri"><span class="nota">Altri:</span>${['manutenzione','installazione','smantellamento'].map(c=>pill(c,' small')).join('')}</div>`})()}
    ${imr?`<div class="box"><h4>${TIPI.filter(x=>t.includes(x[0])&&x[0]!=='controllo_perdite'&&x[0]!=='smantellamento').map(x=>x[1]).join(' / ')}</h4>
      ${t.includes('installazione')?`${scelta('L\'installatore ha anche venduto l\'apparecchiatura?','int.vendita.si',SN,{req:1,rr:1})}${iv.vendita.si==='si'?`<div class="grid2">${fld('Data fattura o scontrino','int.vendita.data',{type:'date'})}${fld('Numero fattura o scontrino','int.vendita.numero')}</div>`:''}`:''}
      ${scelta('F-gas presenti al momento dell\'intervento','int.presenti.si',SN,{req:1,rr:1})}${iv.presenti.si==='si'?`<div class="grid2">${fld('Gas','int.presenti.gas',{req:1,nd:1,list:'dl-gas'})}${fld('Quantità (kg)','int.presenti.kg',{req:1,nd:1,im:'decimal'})}</div>`:''}
