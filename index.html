@@ -198,7 +198,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-21p';
+const APP_VER='2026-12-21q';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -523,6 +523,14 @@ function cambiAp(d){const a=d&&d.app;if(!a||!a.id||!a.orig)return [];const c=[];
   if(a.carica_kg&&a.carica_kg!=='N.D.'&&Number(nk(a.carica_kg))!==Number(nk(a.orig.carica_kg)))c.push(['Carica massima',(a.orig.carica_kg||'—')+' kg',a.carica_kg+' kg']);return c}
 const avvisoCambi=(d,lungo)=>{const c=cambiAp(d);return c.length?`<div class="card cambio"><b>⚠ Modifica dell'apparecchiatura</b>: ${c.map(([l,x,y])=>`${l} da <b>${esc(x)}</b> a <b>${esc(y)}</b>`).join(' · ')}${lungo?'<br>Oltre all\'intervento va modificata anche l\'apparecchiatura in Banca Dati. Con l\'approvazione si aggiorna anche nel portale (il gas precedente resta annotato).':''}</div>`:''};
 
+
+/* scelta apparecchiatura a due tendine: gruppo, poi apparecchiatura */
+const GRUPPI=[['controllo','Soggette a controllo perdite'],['tutte','Tutte dell\'elenco impianti'],['storico','Vetrine e banchi clienti (storico)']];
+const NOME=(x,y)=>(x.targhetta||'').localeCompare(y.targhetta||'','it',{numeric:true,sensitivity:'base'});
+function appGruppo(k){const ok=a=>!['smantellata','venduta'].includes(a.stato);
+  return D.app.filter(a=>ok(a)&&(k==='storico'?STORICO(a):k==='controllo'?!STORICO(a)&&a.stato==='attiva'&&a.frequenza_mesi:!STORICO(a))).sort(NOME)}
+function gruppoSel(){if(SCH.gruppo)return SCH.gruppo;const ap=SCH.dati.app;if(ap&&ap.id){const a=D.app.find(x=>x.id==ap.id);if(a)return STORICO(a)?'storico':a.frequenza_mesi&&a.stato==='attiva'?'controllo':'tutte'}return 'controllo'}
+
 /* pezzi del modulo */
 const fld=(l,k,o={})=>{const v=get(SCH.dati,k)??'';const nd=o.nd&&v==='N.D.';
   return `<div class="field${o.cl?' '+o.cl:''}"><label>${l}${o.req?' <i class="req">*</i>':''}</label><div class="ndw">${o.area?`<textarea data-k="${k}" rows="3">${esc(v)}</textarea>`
@@ -535,14 +543,15 @@ const gasList=()=>{const s=new Set([...D.gas.map(g=>g.gas),...D.app.map(a=>a.gas
 function moduloHTML(){const d=SCH.dati,ap=d.app,iv=d.int,t=iv.tipi,imr=['installazione','manutenzione','riparazione'].some(x=>t.includes(x));
   const admin=ME.ruolo==='admin';
   const a=ap&&ap.id?D.app.find(x=>x.id==ap.id):null;
-  return `${gasList()}<datalist id="dl-app">${D.app.filter(x=>!['smantellata','venduta'].includes(x.stato)).map(x=>`<option value="${esc(x.targhetta)}">`).join('')}</datalist>
+  return `${gasList()}
   <div class="card">${fld('Data intervento','data',{req:1,type:'date'})}</div>
   <details class="card"><summary><b>Dati cliente</b> <small>${esc(d.cliente.nome)} · ${esc(d.cliente.cf)}</small></summary><div class="grid2">
     ${fld('Codice fiscale','cliente.cf')}${fld('Nome / ragione sociale','cliente.nome')}${fld('Email','cliente.email')}${fld('Referente','cliente.referente')}
     ${fld('Utilizzatore (se diverso)','cliente.u_nome')}${fld('Codice fiscale utilizzatore','cliente.u_cf')}${fld('Email utilizzatore','cliente.u_email')}</div></details>
   <div class="card"><h3>Apparecchiatura</h3>
     ${d.nuova?`<p class="nota">Apparecchiatura nuova, non ancora nel portale. <button type="button" class="lnk" id="m-elenco">Scegli dall'elenco</button></p>${fld('Nome (come la chiamiamo noi)','app.nome',{req:1,ph:'es. Cella 9 - Gruppo A'})}`
-     :`<div class="field"><label>Scegli l'apparecchiatura <i class="req">*</i></label><input id="m-cerca" list="dl-app" placeholder="Scrivi il nome, es. Cella 6" value="${esc(ap?ap.nome:'')}"></div>
+     :`<div class="grid2"><div class="field"><label>Gruppo</label><select id="m-gruppo">${GRUPPI.map(([k,l])=>`<option value="${k}"${gruppoSel()===k?' selected':''}>${l}</option>`).join('')}</select></div>
+       <div class="field"><label>Apparecchiatura <i class="req">*</i></label><select id="m-app"><option value="">scegli…</option>${appGruppo(gruppoSel()).map(x=>`<option value="${x.id}"${ap&&ap.id==x.id?' selected':''}>${esc(x.targhetta)}</option>`).join('')}</select></div></div>
        <p class="nota"><button type="button" class="lnk" id="m-nuova">Non è in elenco: apparecchiatura nuova</button>${a&&a.t_co2eq!=null?` · ${num(a.t_co2eq)} t CO2eq`:''}</p>`}
     ${ap?`<div class="grid2">${fld('Codice univoco Banca Dati','app.codice_bd',{req:1,nd:1})}${fld('Matricola','app.matricola',{req:1,nd:1})}${fld('Marca','app.marca',{req:1,nd:1})}${fld('N° circuiti','app.n_circuiti',{im:'numeric'})}
       ${fld('Provincia','app.provincia')}${fld('Comune','app.comune')}${fld('Indirizzo','app.indirizzo')}${fld('Civico','app.civico')}
@@ -580,7 +589,8 @@ function aggModulo(){const el=$('#modulo');
       if(x.checked&&imr.includes(x.dataset.tipo))SCH.dati.int.tipi=t.filter(z=>!imr.includes(z)||z===x.dataset.tipo);disegna();return}
     if('rr' in x.dataset){leggi();disegna()}};
   el.onclick=e=>{const b=e.target.closest('[data-nd]');if(!b)return;leggi();const k=b.dataset.nd;put(SCH.dati,k,get(SCH.dati,k)==='N.D.'?'':'N.D.');disegna()};
-  const c=$('#m-cerca');if(c)c.onchange=()=>{const a=D.app.find(x=>x.targhetta===c.value);leggi();SCH.dati.app=a?appDaRecord(a):null;disegna()};
+  const g=$('#m-gruppo');if(g)g.onchange=()=>{leggi();SCH.gruppo=g.value;const a=SCH.dati.app;if(a&&a.id&&!appGruppo(g.value).some(x=>x.id==a.id))SCH.dati.app=null;disegna()};
+  const c=$('#m-app');if(c)c.onchange=()=>{const a=D.app.find(x=>String(x.id)===c.value);leggi();SCH.dati.app=a?appDaRecord(a):null;disegna()};
   const n=$('#m-nuova');if(n)n.onclick=()=>{leggi();SCH.dati.nuova=true;SCH.dati.app=appDaRecord(null);disegna()};
   const m=$('#m-elenco');if(m)m.onclick=()=>{leggi();SCH.dati.nuova=false;SCH.dati.app=null;disegna()}}
 
