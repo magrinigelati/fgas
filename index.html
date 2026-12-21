@@ -132,6 +132,26 @@ body.hasinst main,body.hasinst #s-login{padding-bottom:calc(84px + env(safe-area
 .instg-c{width:100%;max-width:520px;background:var(--surface);color:var(--ink);border-radius:16px 16px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px))}
 .instg-c h3{margin:0 0 10px;font-size:22px}.instg-c ol{margin:0 0 10px;padding-left:22px;line-height:1.45}.instg-c li{margin-bottom:8px}
 .instg-c .ico{display:inline-block;border:1.5px solid currentColor;border-radius:5px;padding:0 5px;font-size:13px;line-height:1.3}
+.req{color:var(--red);font-style:normal}
+.titolo{font-size:28px;margin:12px 0 4px}
+.card h3{margin-bottom:6px}.card summary{cursor:pointer;list-style:none}.card summary small{color:var(--muted);margin-left:6px}
+.box{border-top:1px dashed var(--line);margin-top:12px;padding-top:8px}.box h4{font:700 18px var(--f-display);margin:4px 0;color:var(--accent)}
+.ndw{display:flex;gap:6px}.ndw input,.ndw textarea{flex:1;min-width:0}
+textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font:inherit;color:inherit}
+.nd{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:0 10px;font-size:13px;color:var(--muted);cursor:pointer}
+.nd.on{background:var(--orange-bg);color:var(--orange);border-color:var(--orange)}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill input{position:absolute;opacity:0;pointer-events:none}
+.pill span{display:inline-block;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 12px;font-size:14px;cursor:pointer}
+.pill input:checked+span{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.pill input:focus-visible+span{outline:2px solid var(--accent)}
+.grid3{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px}@media (max-width:480px){.grid3{grid-template-columns:1fr 1fr}}
+.lnk{border:0;background:none;color:var(--accent);text-decoration:underline;cursor:pointer;padding:0;font-size:14px}
+.avviso{background:var(--orange-bg);border-color:var(--orange)}
+.azioni .riga-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chk{display:flex;gap:8px;align-items:center;margin:8px 0}.chk input{width:auto}
+.sola{opacity:.85}
+#b-nuova{margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -177,7 +197,7 @@ body.hasinst main,body.hasinst #s-login{padding-bottom:calc(84px + env(safe-area
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-21h';
+const APP_VER='2026-12-21i';
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -187,7 +207,7 @@ const dt=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'';
 const kg=n=>n==null?'':Number(n).toLocaleString('it-IT',{maximumFractionDigits:2})+' kg';
 const num=n=>n==null?'':Number(n).toLocaleString('it-IT',{maximumFractionDigits:2});
 const GAS_NOME=g=>g||'gas non indicato';
-let ME=null, D={app:[],gas:[],tec:[]}, TAB='scadenze', F={q:'',tipo:'controllo',kpi:null,ord:'scadenza'};
+let ME=null, D={app:[],gas:[],tec:[],seg:[],ut:[]}, TAB='scadenze', F={q:'',tipo:'controllo',kpi:null,ord:'scadenza'};
 const ORDINA=arr=>[...arr].sort(F.ord==='nome'?(x,y)=>(x.targhetta||'').localeCompare(y.targhetta||'','it',{numeric:true,sensitivity:'base'}):(x,y)=>(x.prossima_scadenza||'9999').localeCompare(y.prossima_scadenza||'9999')||(x.targhetta||'').localeCompare(y.targhetta||'','it',{numeric:true}));
 const selOrd=()=>`<div class="chips ordina" id="ord"><span>Ordina per</span>${[['scadenza','Scadenza'],['nome','Nome']].map(([k,l])=>`<button data-o="${k}" aria-pressed="${F.ord===k}">${l}</button>`).join('')}</div>`;
 function agganciaOrd(fn){const el=$('#ord');if(el)el.onclick=e=>{const b=e.target.closest('button');if(!b)return;F.ord=b.dataset.o;fn()}}
@@ -222,10 +242,13 @@ async function avvia(){
   await carica();tabs();vai(TAB)}
 
 async function carica(){
-  const [a,g,t]=await Promise.all([
+  const [a,g,t,sg,u]=await Promise.all([
     sb.from('v_apparecchiature').select('*').order('targhetta'),
     sb.from('v_giacenze').select('*'),
-    sb.from('tecnici').select('*').order('cognome')]);
+    sb.from('tecnici').select('*').order('cognome'),
+    sb.from('segnalazioni').select('*').eq('tipo','intervento').order('created_at',{ascending:false}),
+    sb.from('profili').select('id,nome')]);
+  D.seg=sg.data||[];D.ut=u.data||[];
   if(a.error){$('#view').innerHTML=`<div class="vuoto">Errore nel caricamento: ${esc(a.error.message)}</div>`;return}
   D.app=a.data||[];D.gas=g.data||[];D.tec=t.data||[]}
 
@@ -243,12 +266,13 @@ function stato(a){
 
 function tabs(){
   const nScad=D.app.filter(a=>a.proprietario==='magrini'&&['r','o'].includes(stato(a).c)).length;
-  const T=[['scadenze','Scadenze',nScad],['app','Apparecchiature'],['gas','Gas'],['tecnici','Tecnici']];
+  const nSch=D.seg.filter(x=>ME.ruolo==='admin'?x.stato==='da_registrare':x.autore===ME.id&&x.stato==='rimandata').length;
+  const T=[['scadenze','Scadenze',nScad],['schede','Schede',nSch],['app','Apparecchiature'],['gas','Gas'],['tecnici','Tecnici']];
   if(ME.ruolo==='admin')T.push(['utenti','Utenti']);
   $('#tabs').innerHTML=T.map(([k,l,n])=>`<button role="tab" data-t="${k}" aria-selected="${k===TAB}">${l}${n?`<span class="n">${n}</span>`:''}</button>`).join('');
   $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)vai(b.dataset.t)}}
 function vai(t){TAB=t;setTimeout(instAgg);for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-selected',b.dataset.t===t);
-  ({scadenze:vScadenze,app:vApp,gas:vGas,tecnici:vTecnici,utenti:vUtenti})[t]();scrollTo(0,0)}
+  ({scadenze:vScadenze,schede:vSchede,app:vApp,gas:vGas,tecnici:vTecnici,utenti:vUtenti})[t]();scrollTo(0,0)}
 
 function riga(a){const s=stato(a);
   const sub=[a.gas?GAS_NOME(a.gas)+(a.carica_kg?' · '+kg(a.carica_kg):''):null,a.t_co2eq!=null?num(a.t_co2eq)+' t CO2eq':null].filter(Boolean).join(' · ');
@@ -362,6 +386,164 @@ async function vUtenti(){
     for(const b of document.querySelectorAll('[data-r]'))b.onclick=async()=>{if(!confirm('Reimpostare la password di '+b.dataset.un+'?'))return;try{const r=await fn({azione:'reimposta',id:b.dataset.r});mostraPassword($('#pw'+b.dataset.r),b.dataset.un,r.password)}catch(x){alert(x.message)}};
     for(const b of document.querySelectorAll('[data-a]'))b.onclick=async()=>{try{await fn({azione:'stato',id:b.dataset.a,attivo:b.dataset.on==='1'});elenco()}catch(x){alert(x.message)}}};
   elenco()}
+
+/* SCHEDE INTERVENTO */
+const CAT=[['condizionamento','Condizionamento fissa'],['refrigerazione','Refrigerazione fissa'],['pompa_calore','Pompa di calore fissa'],['autocarro','Autocarro/rimorchio frigorifero'],['commutatore','Commutatore elettrico'],['antincendio','Protezione antincendio']];
+const DEST=[['residenza','Residenza'],['ufficio','Ufficio'],['industria','Industria/artigianato'],['commerciale','Attività commerciale'],['ospedale','Ospedale o simili'],['scuola','Scuola'],['ricreativa','Attività ricreativa/associazione'],['sportiva','Attività sportiva'],['altro','Altro']];
+const TIPI=[['installazione','Installazione'],['manutenzione','Manutenzione'],['riparazione','Riparazione'],['controllo_perdite','Controllo perdite'],['smantellamento','Smantellamento']];
+const MISURE=[['smaltimento','Da avviare a smaltimento'],['rigenerazione','Da avviare a rigenerazione'],['riciclo','Da avviare a riciclo'],['altro','Altro']];
+const ORIG=[['vergine','Vergine'],['rigenerato','Rigenerato'],['riciclato','Riciclato']];
+const CLIENTE={cf:'00257660670',nome:'MAGRINI R. & CECI G. SNC',email:'info@magrinigelati.it',referente:'MAGRINI RAFFAELE',u_nome:'',u_cf:'',u_email:''};
+const ST_SCH={da_registrare:['o','da approvare'],rimandata:['r','rimandata al tecnico'],convalidata:['g','approvata'],annullata:['n','annullata']};
+const lab=(L,k)=>(L.find(x=>x[0]===k)||[,k||''])[1];
+const nomeTec=id=>{const t=D.tec.find(x=>x.id==id);return t?t.cognome+' '+t.nome:''};
+const nomeUt=id=>(D.ut.find(u=>u.id===id)||{}).nome||'';
+const piu30=d=>{const x=new Date(d+'T00:00:00');x.setDate(x.getDate()+30);return x.toISOString().slice(0,10)};
+const piuMese=d=>{const x=new Date(d+'T00:00:00');x.setMonth(x.getMonth()+1);return x.toISOString().slice(0,10)};
+const oggiISO=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const get=(o,p)=>p.split('.').reduce((x,k)=>x==null?x:x[k],o);
+const put=(o,p,v)=>{const k=p.split('.');let x=o;k.slice(0,-1).forEach(s=>{if(x[s]==null)x[s]=/^\d+$/.test(s)?[]:{};x=x[s]});x[k.at(-1)]=v};
+let SCH=null;
+
+function appDaRecord(a){return a?{id:a.id,nome:a.targhetta,codice_bd:a.codice_bd||'',matricola:a.matricola||'',marca:a.marca||'',n_circuiti:a.n_circuiti??1,
+  provincia:a.provincia||'TE',comune:a.comune||'ROSETO DEGLI ABRUZZI',indirizzo:a.indirizzo||'VIA NORVEGIA',civico:a.civico||'5',
+  carica_kg:a.carica_kg!=null?String(a.carica_kg).replace('.',','):'',gas:a.gas||'',carica2_kg:'',gas2:'',
+  categoria:a.categoria_bd||(a.tipo==='automezzo'?'autocarro':'refrigerazione'),destinazione:a.destinazione_uso||'industria',
+  ermetica:a.ermetica?'si':'no',rilevamento:a.rilevamento_fisso?'si':'no',data_installazione:a.data_installazione||''}
+ :{id:'',nome:'',codice_bd:'',matricola:'',marca:'',n_circuiti:1,provincia:'TE',comune:'ROSETO DEGLI ABRUZZI',indirizzo:'VIA NORVEGIA',civico:'5',carica_kg:'',gas:'',carica2_kg:'',gas2:'',
+  categoria:'refrigerazione',destinazione:'industria',ermetica:'no',rilevamento:'no',data_installazione:''}}
+function schedaVuota(){return {data:oggiISO(),cliente:{...CLIENTE},app:null,nuova:false,tecnici:[ME.tecnico_id?String(ME.tecnico_id):'',''],
+  int:{tipi:[],vendita:{si:'no',data:'',numero:''},presenti:{si:'',gas:'',kg:''},recuperati:{si:'',gas:'',kg:''},
+    aggiunti:{si:'',provenienza:'propri',righe:[{gas:'',kg:'',origine:'vergine'},{gas:'',kg:'',origine:''}],impianto:{nome:'',certificato:'',provincia:'',comune:'',indirizzo:'',civico:''}},
+    esito:'',smant:{si:'',gas:'',kg:'',misura:''}},osservazioni:''}}
+
+/* pezzi del modulo */
+const fld=(l,k,o={})=>{const v=get(SCH.dati,k)??'';const nd=o.nd&&v==='N.D.';
+  return `<div class="field${o.cl?' '+o.cl:''}"><label>${l}${o.req?' <i class="req">*</i>':''}</label><div class="ndw">${o.area?`<textarea data-k="${k}" rows="3">${esc(v)}</textarea>`
+  :`<input data-k="${k}" type="${o.type||'text'}" value="${esc(v)}"${o.im?` inputmode="${o.im}"`:''}${o.list?` list="${o.list}"`:''}${o.ph?` placeholder="${esc(o.ph)}"`:''}${nd?' readonly':''}${o.dis?' disabled':''}>`}${o.nd?`<button type="button" class="nd${nd?' on':''}" data-nd="${k}" title="Non disponibile">N.D.</button>`:''}</div></div>`};
+const scelta=(l,k,L,o={})=>{const v=get(SCH.dati,k)??'';
+  return `<div class="field"><label>${l}${o.req?' <i class="req">*</i>':''}</label><div class="pills">${L.map(([c,t])=>`<label class="pill"><input type="radio" name="${k}" data-r="${k}" value="${c}"${v===c?' checked':''}${o.rr?' data-rr':''}><span>${t}</span></label>`).join('')}</div></div>`};
+const SN=[['si','Sì'],['no','No']];
+const gasList=()=>{const s=new Set([...D.gas.map(g=>g.gas),...D.app.map(a=>a.gas)].filter(Boolean));return `<datalist id="dl-gas">${[...s].sort().map(g=>`<option value="${esc(g)}">`).join('')}</datalist>`};
+
+function moduloHTML(){const d=SCH.dati,ap=d.app,iv=d.int,t=iv.tipi,imr=['installazione','manutenzione','riparazione'].some(x=>t.includes(x));
+  const admin=ME.ruolo==='admin';
+  const a=ap&&ap.id?D.app.find(x=>x.id==ap.id):null;
+  return `${gasList()}<datalist id="dl-app">${D.app.filter(x=>!['smantellata','venduta'].includes(x.stato)).map(x=>`<option value="${esc(x.targhetta)}">`).join('')}</datalist>
+  <div class="card">${fld('Data intervento','data',{req:1,type:'date'})}</div>
+  <details class="card"><summary><b>Dati cliente</b> <small>${esc(d.cliente.nome)} · ${esc(d.cliente.cf)}</small></summary><div class="grid2">
+    ${fld('Codice fiscale','cliente.cf')}${fld('Nome / ragione sociale','cliente.nome')}${fld('Email','cliente.email')}${fld('Referente','cliente.referente')}
+    ${fld('Utilizzatore (se diverso)','cliente.u_nome')}${fld('Codice fiscale utilizzatore','cliente.u_cf')}${fld('Email utilizzatore','cliente.u_email')}</div></details>
+  <div class="card"><h3>Apparecchiatura</h3>
+    ${d.nuova?`<p class="nota">Apparecchiatura nuova, non ancora nel portale. <button type="button" class="lnk" id="m-elenco">Scegli dall'elenco</button></p>${fld('Nome (come la chiamiamo noi)','app.nome',{req:1,ph:'es. Cella 9 - Gruppo A'})}`
+     :`<div class="field"><label>Scegli l'apparecchiatura <i class="req">*</i></label><input id="m-cerca" list="dl-app" placeholder="Scrivi il nome, es. Cella 6" value="${esc(ap?ap.nome:'')}"></div>
+       <p class="nota"><button type="button" class="lnk" id="m-nuova">Non è in elenco: apparecchiatura nuova</button>${a&&a.t_co2eq!=null?` · ${num(a.t_co2eq)} t CO2eq`:''}</p>`}
+    ${ap?`<div class="grid2">${fld('Codice univoco Banca Dati','app.codice_bd',{req:1,nd:1})}${fld('Matricola','app.matricola',{req:1,nd:1})}${fld('Marca','app.marca',{req:1,nd:1})}${fld('N° circuiti','app.n_circuiti',{im:'numeric'})}
+      ${fld('Provincia','app.provincia')}${fld('Comune','app.comune')}${fld('Indirizzo','app.indirizzo')}${fld('Civico','app.civico')}
+      ${fld('Carica massima (kg)','app.carica_kg',{req:1,nd:1,im:'decimal'})}${fld('Tipo gas','app.gas',{req:1,nd:1,list:'dl-gas'})}
+      ${fld('Seconda carica (kg)','app.carica2_kg',{im:'decimal'})}${fld('Secondo gas','app.gas2',{list:'dl-gas'})}</div>
+      ${scelta('Tipo apparecchiatura','app.categoria',CAT,{req:1})}${scelta('Destinazione d\'uso','app.destinazione',DEST,{req:1})}
+      <div class="grid2">${scelta('Ermeticamente sigillata','app.ermetica',SN,{req:1})}${scelta('Sistema di rilevamento perdite','app.rilevamento',SN,{req:1})}</div>
+      ${fld('Data di installazione (se non nota, l\'anno anche approssimativo)','app.data_installazione',{req:1,nd:1,ph:'es. 2015 oppure 12/03/2015'})}`:''}
+  </div>
+  <div class="card"><h3>Personale certificato</h3><div class="grid2">${[0,1].map(i=>`<div class="field"><label>${i?'Secondo tecnico':'Tecnico'}${i?'':' <i class="req">*</i>'}</label><select data-k="tecnici.${i}"${!admin&&i===0&&ME.tecnico_id?' disabled':''}><option value="">${i?'nessuno':'scegli'}</option>${D.tec.map(x=>`<option value="${x.id}"${String(d.tecnici[i]||'')===String(x.id)?' selected':''}>${esc(x.cognome+' '+x.nome)} · ${esc(x.codice_fiscale||'')}</option>`).join('')}</select></div>`).join('')}</div></div>
+  <div class="card"><h3>Intervento <i class="req">*</i></h3><div class="pills">${TIPI.map(([c,l])=>`<label class="pill"><input type="checkbox" data-tipo="${c}"${t.includes(c)?' checked':''}><span>${l}</span></label>`).join('')}</div>
+   ${imr?`<div class="box"><h4>${TIPI.filter(x=>t.includes(x[0])&&x[0]!=='controllo_perdite'&&x[0]!=='smantellamento').map(x=>x[1]).join(' / ')}</h4>
+     ${t.includes('installazione')?`${scelta('L\'installatore ha anche venduto l\'apparecchiatura?','int.vendita.si',SN,{req:1,rr:1})}${iv.vendita.si==='si'?`<div class="grid2">${fld('Data fattura o scontrino','int.vendita.data',{type:'date'})}${fld('Numero fattura o scontrino','int.vendita.numero')}</div>`:''}`:''}
+     ${scelta('F-gas presenti al momento dell\'intervento','int.presenti.si',SN,{req:1,rr:1})}${iv.presenti.si==='si'?`<div class="grid2">${fld('Gas','int.presenti.gas',{req:1,nd:1,list:'dl-gas'})}${fld('Quantità (kg)','int.presenti.kg',{req:1,nd:1,im:'decimal'})}</div>`:''}
+     ${scelta('F-gas recuperati','int.recuperati.si',SN,{req:1,rr:1})}${iv.recuperati.si==='si'?`<div class="grid2">${fld('Gas','int.recuperati.gas',{req:1,nd:1,list:'dl-gas'})}${fld('Quantità (kg)','int.recuperati.kg',{req:1,nd:1,im:'decimal'})}</div>`:''}
+     ${scelta('F-gas aggiunti','int.aggiunti.si',SN,{req:1,rr:1})}${iv.aggiunti.si==='si'?`${scelta('Provenienza','int.aggiunti.provenienza',[['propri','Propri'],['cliente','Forniti dal cliente']],{req:1})}
+       ${[0,1].map(i=>`<div class="grid3">${fld(i?'Secondo gas':'Gas','int.aggiunti.righe.'+i+'.gas',{req:!i,nd:!i,list:'dl-gas'})}${fld('Quantità (kg)','int.aggiunti.righe.'+i+'.kg',{req:!i,nd:!i,im:'decimal'})}<div class="field"><label>Origine${i?'':' <i class="req">*</i>'}</label><select data-k="int.aggiunti.righe.${i}.origine" data-rr><option value=""></option>${ORIG.map(([c,l])=>`<option value="${c}"${(iv.aggiunti.righe[i]||{}).origine===c?' selected':''}>${l}</option>`).join('')}</select></div></div>`).join('')}
+       ${iv.aggiunti.righe.some(r=>r&&['rigenerato','riciclato'].includes(r.origine))?`<p class="nota">Gas rigenerato o riciclato: dati dell'impianto di provenienza</p><div class="grid2">${fld('Nome impianto','int.aggiunti.impianto.nome',{req:1,nd:1})}${fld('Certificato','int.aggiunti.impianto.certificato',{req:1,nd:1})}${fld('Provincia','int.aggiunti.impianto.provincia')}${fld('Comune','int.aggiunti.impianto.comune')}${fld('Indirizzo','int.aggiunti.impianto.indirizzo')}${fld('Civico','int.aggiunti.impianto.civico')}</div>`:''}`:''}
+   </div>`:''}
+   ${t.includes('controllo_perdite')?`<div class="box"><h4>Controllo perdite</h4>${a&&a.t_co2eq!=null&&a.t_co2eq<5?`<p class="nota">Attenzione: questa apparecchiatura ha ${num(a.t_co2eq)} t CO2eq, sotto le 5 tonnellate.</p>`:''}${scelta('Esito','int.esito',[['nessuna','Nessuna perdita'],['rilevata','Perdita rilevata']],{req:1})}</div>`:''}
+   ${t.includes('smantellamento')?`<div class="box"><h4>Smantellamento</h4>${scelta('F-gas recuperati','int.smant.si',SN,{req:1,rr:1})}${iv.smant.si==='si'?`<div class="grid2">${fld('Gas','int.smant.gas',{req:1,nd:1,list:'dl-gas'})}${fld('Quantità (kg)','int.smant.kg',{req:1,nd:1,im:'decimal'})}</div>`:''}${scelta('Misura adottata','int.smant.misura',MISURE,{req:1})}</div>`:''}
+  </div>
+  <div class="card">${fld('Osservazioni','osservazioni',{area:1})}<p class="nota">Dove hai messo N.D. scrivi qui il motivo.</p></div>`}
+
+function leggi(){const d=SCH.dati,el=$('#modulo');if(!el)return d;
+  for(const i of el.querySelectorAll('[data-k]'))put(d,i.dataset.k,i.value);
+  for(const i of el.querySelectorAll('input[data-r]:checked'))put(d,i.dataset.r,i.value);
+  d.int.tipi=[...el.querySelectorAll('[data-tipo]:checked')].map(i=>i.dataset.tipo);
+  if(ME.ruolo!=='admin'&&ME.tecnico_id&&!SCH.seg)d.tecnici[0]=String(ME.tecnico_id);
+  return d}
+function disegna(){const y=scrollY;$('#modulo').innerHTML=moduloHTML();scrollTo(0,y);aggModulo()}
+function aggModulo(){const el=$('#modulo');
+  el.onchange=e=>{const x=e.target;if(x.dataset.tipo){leggi();const t=SCH.dati.int.tipi,imr=['installazione','manutenzione','riparazione'];
+      if(x.checked&&imr.includes(x.dataset.tipo))SCH.dati.int.tipi=t.filter(z=>!imr.includes(z)||z===x.dataset.tipo);disegna();return}
+    if('rr' in x.dataset){leggi();disegna()}};
+  el.onclick=e=>{const b=e.target.closest('[data-nd]');if(!b)return;leggi();const k=b.dataset.nd;put(SCH.dati,k,get(SCH.dati,k)==='N.D.'?'':'N.D.');disegna()};
+  const c=$('#m-cerca');if(c)c.onchange=()=>{const a=D.app.find(x=>x.targhetta===c.value);leggi();SCH.dati.app=a?appDaRecord(a):null;disegna()};
+  const n=$('#m-nuova');if(n)n.onclick=()=>{leggi();SCH.dati.nuova=true;SCH.dati.app=appDaRecord(null);disegna()};
+  const m=$('#m-elenco');if(m)m.onclick=()=>{leggi();SCH.dati.nuova=false;SCH.dati.app=null;disegna()}}
+
+function controlla(d){const e=[],v=(p,l)=>{const x=get(d,p);if(x==null||String(x).trim()==='')e.push(l)};
+  v('data','data intervento');if(!d.app)e.push('apparecchiatura');else{if(d.nuova)v('app.nome','nome apparecchiatura');
+    [['codice_bd','codice univoco'],['matricola','matricola'],['marca','marca'],['carica_kg','carica massima'],['gas','tipo gas'],['categoria','tipo apparecchiatura'],['destinazione','destinazione d\'uso'],['ermetica','ermeticamente sigillata'],['rilevamento','rilevamento perdite'],['data_installazione','data di installazione']].forEach(([k,l])=>v('app.'+k,l));
+    for(const k of ['carica_kg','carica2_kg']){const x=d.app[k];if(x&&x!=='N.D.'&&!/^\d+([.,]\d+)?$/.test(String(x).trim()))e.push('carica: scrivi solo il numero dei kg')}}
+  if(!d.tecnici[0])e.push('tecnico');const iv=d.int,t=iv.tipi;if(!t.length)e.push('tipo di intervento');
+  if(['installazione','manutenzione','riparazione'].some(x=>t.includes(x))){if(t.includes('installazione'))v('int.vendita.si','vendita sì/no');
+    for(const [k,l] of [['presenti','F-gas presenti'],['recuperati','F-gas recuperati'],['aggiunti','F-gas aggiunti']]){v(`int.${k}.si`,l+' sì/no');if(iv[k].si==='si'&&k!=='aggiunti'){v(`int.${k}.gas`,l+': gas');v(`int.${k}.kg`,l+': kg')}}
+    if(iv.aggiunti.si==='si'){v('int.aggiunti.provenienza','provenienza gas aggiunto');v('int.aggiunti.righe.0.gas','gas aggiunto');v('int.aggiunti.righe.0.kg','kg aggiunti');v('int.aggiunti.righe.0.origine','origine gas aggiunto');
+      if(iv.aggiunti.righe.some(r=>r&&['rigenerato','riciclato'].includes(r.origine))){v('int.aggiunti.impianto.nome','impianto di provenienza');v('int.aggiunti.impianto.certificato','certificato impianto')}}}
+  if(t.includes('controllo_perdite'))v('int.esito','esito controllo perdite');
+  if(t.includes('smantellamento')){v('int.smant.si','smantellamento: F-gas recuperati sì/no');if(iv.smant.si==='si'){v('int.smant.gas','smantellamento: gas');v('int.smant.kg','smantellamento: kg')}v('int.smant.misura','misura adottata')}
+  if(JSON.stringify(d).includes('"N.D."')&&!String(d.osservazioni||'').trim())e.push('osservazioni (hai messo N.D.: scrivi il motivo)');
+  return e}
+
+async function avvisa(id){try{const {data:{session}}=await sb.auth.getSession();await fetch(SB_URL+'/functions/v1/avviso-scheda',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({id})})}catch(e){}}
+
+function apriModulo(seg){const admin=ME.ruolo==='admin';
+  SCH={seg:seg||null,dati:seg?structuredClone(seg.dati):schedaVuota()};
+  const mia=seg&&seg.autore===ME.id,mod=!seg||admin&&['da_registrare','rimandata'].includes(seg.stato)||mia&&['da_registrare','rimandata'].includes(seg.stato);
+  const s=seg?ST_SCH[seg.stato]:null,d=SCH.dati;
+  const scad=seg&&seg.stato!=='convalidata'&&seg.stato!=='annullata'?gg(piu30(d.data)):null;
+  const a=d.app&&d.app.id?D.app.find(x=>x.id==d.app.id):null;
+  const ctrl=d.int.tipi.includes('riparazione')&&a&&a.t_co2eq>=5;
+  $('#view').innerHTML=`<button class="btn" id="m-indietro">← Schede</button>
+    <h2 class="titolo">${seg?`Scheda n. ${seg.id}`:'Nuova scheda intervento'}</h2>
+    ${seg?`<p class="nota">Inviata da ${esc(nomeUt(seg.autore))} il ${dt(seg.created_at)} · <span class="bdg ${s[0]}">${s[1]}</span>${seg.gestita_il?` · gestita il ${dt(seg.gestita_il)}`:''}</p>`:''}
+    ${seg&&seg.nota_admin?`<div class="card avviso"><b>Nota dell'amministratore:</b> ${esc(seg.nota_admin)}</div>`:''}
+    ${scad!=null?`<div class="card avviso">Da registrare in Banca Dati entro il <b>${dt(piu30(d.data))}</b> (${scad<0?`scaduto da ${-scad} gg`:scad===0?'oggi':`tra ${scad} gg`}).${ctrl?` Dopo la riparazione serve un controllo perdite entro il <b>${dt(piuMese(d.data))}</b>.`:''}</div>`:''}
+    <form id="modulo" ${mod?'':'inert class="sola"'}></form>
+    ${mod?`<div class="card azioni">${admin&&seg?`<h3>Approvazione</h3><p class="nota">Correggi quello che serve, registra in Banca Dati e poi approva: il portale si aggiorna con questi dati.</p>
+      <div class="grid2"><div class="field"><label>Data registrazione Banca Dati</label><input type="date" id="o-bd" value="${oggiISO()}"></div><div class="field"><label>Nota (facoltativa)</label><input id="o-nota" value="${esc(seg.nota_admin||'')}"></div></div>
+      ${d.app&&d.app.id?`<label class="chk"><input type="checkbox" id="o-agg" checked> Aggiorna i dati dell'apparecchiatura con quelli della scheda</label>`:''}
+      <label class="chk"><input type="checkbox" id="o-rec"> Il gas recuperato rientra nel nostro magazzino</label>
+      <button class="btn main" id="b-approva">Approva e registra nel portale</button>
+      <div class="riga-b"><button class="btn" id="b-salva">Salva modifiche</button><button class="btn" id="b-rimanda">Rimanda al tecnico</button><button class="btn" id="b-annulla">Annulla scheda</button></div>`
+      :`<button class="btn main" id="b-invia">${seg?'Salva e reinvia':'Invia la scheda'}</button>${seg?'<div class="riga-b"><button class="btn" id="b-annulla">Annulla scheda</button></div>':''}<p class="nota">Dopo l'invio non cambia niente nel portale finché l'amministratore non approva.</p>`}
+      <div class="msg err" id="m-msg"></div></div>`:''}`;
+  $('#m-indietro').onclick=()=>vai('schede');disegna();scrollTo(0,0);
+  const msg=t=>{$('#m-msg').textContent=t};
+  const okDati=()=>{const d=leggi(),e=controlla(d);if(e.length){msg('Mancano: '+[...new Set(e)].join(', '));return null}return d};
+  const fine=async t=>{await carica();tabs();vai('schede');if(t)setTimeout(()=>alert(t),50)};
+  const b=id=>$(id)||{};
+  b('#b-invia').onclick=async()=>{const d=okDati();if(!d)return;msg('');
+    if(seg){const {error}=await sb.from('segnalazioni').update({dati:d,stato:'da_registrare'}).eq('id',seg.id);if(error)return msg(error.message);avvisa(seg.id);return fine('Scheda reinviata')}
+    const {data,error}=await sb.from('segnalazioni').insert({tipo:'intervento',stato:'da_registrare',dati:d,autore:ME.id}).select('id').single();if(error)return msg(error.message);
+    avvisa(data.id);fine('Scheda inviata. La vedi in "Le mie schede" finché non viene approvata.')};
+  b('#b-salva').onclick=async()=>{const d=leggi();const {error}=await sb.from('segnalazioni').update({dati:d,nota_admin:$('#o-nota').value||null}).eq('id',seg.id);if(error)return msg(error.message);fine('Modifiche salvate')};
+  b('#b-rimanda').onclick=async()=>{const n=$('#o-nota').value.trim()||prompt('Cosa deve correggere il tecnico?');if(!n)return;
+    const {error}=await sb.from('segnalazioni').update({dati:leggi(),stato:'rimandata',nota_admin:n,gestita_da:ME.id,gestita_il:new Date().toISOString()}).eq('id',seg.id);if(error)return msg(error.message);fine('Scheda rimandata al tecnico')};
+  b('#b-annulla').onclick=async()=>{if(!confirm('Annullare questa scheda? Non verrà registrato niente.'))return;
+    const {error}=await sb.from('segnalazioni').update({stato:'annullata'}).eq('id',seg.id);if(error)return msg(error.message);fine('Scheda annullata')};
+  b('#b-approva').onclick=async()=>{const d=okDati();if(!d)return;if(!confirm('Approvare la scheda? Storico, scadenze e magazzino del portale verranno aggiornati.'))return;
+    const {error}=await sb.rpc('approva_scheda',{p_id:seg.id,p_dati:d,p_opz:{data_bd:$('#o-bd').value,aggiorna_app:$('#o-agg')?$('#o-agg').checked:true,recupero_magazzino:$('#o-rec').checked,nota:$('#o-nota').value}});
+    if(error)return msg(error.message);fine('Scheda approvata e registrata nel portale')}}
+
+function rigaScheda(x){const d=x.dati||{},s=ST_SCH[x.stato]||['n',x.stato];let b=`<span class="bdg ${s[0]}">${s[1]}</span>`;
+  if(['da_registrare','rimandata'].includes(x.stato)&&d.data&&ME.ruolo==='admin'){const n=gg(piu30(d.data));const c=n<0?'r':n<=7?'o':'g';b=`<span class="bdg ${c}">${n<0?`BD scaduta da ${-n} gg`:`BD entro ${dt(piu30(d.data))}`}</span>`}
+  return `<button class="row" data-s="${x.id}"><span class="dot ${s[0]}"></span><span class="t"><b>${esc(d.app?d.app.nome||d.app.marca||'Apparecchiatura nuova':'—')}</b><small>${dt(d.data)} · ${esc((d.int&&d.int.tipi||[]).map(t=>lab(TIPI,t)).join(', '))} · ${esc(nomeTec((d.tecnici||[])[0])||nomeUt(x.autore))}</small></span>${b}</button>`}
+function vSchede(){const admin=ME.ruolo==='admin',L=D.seg;
+  const grp=(tit,arr,v)=>`<div class="sez">${tit}</div>${arr.length?`<div class="list">${arr.map(rigaScheda).join('')}</div>`:`<div class="vuoto">${v}</div>`}`;
+  const aperte=L.filter(x=>['da_registrare','rimandata'].includes(x.stato)).sort((a,b)=>(a.dati.data||'').localeCompare(b.dati.data||''));
+  const chiuse=L.filter(x=>!['da_registrare','rimandata'].includes(x.stato)).slice(0,40);
+  $('#view').innerHTML=`${['admin','tecnico'].includes(ME.ruolo)?'<button class="btn main" id="b-nuova">+ Nuova scheda intervento</button>':''}
+    ${grp(admin?'Da approvare':'Le mie schede in attesa',aperte,'Nessuna scheda in attesa')}${grp(admin?'Ultime gestite':'Le mie schede gestite',chiuse,'Ancora nessuna')}
+    ${admin?'<p class="nota">La Banca Dati va aggiornata entro 30 giorni dall\'intervento. Dopo una riparazione, sopra le 5 t CO2eq, il controllo perdite va rifatto entro un mese.</p>':''}`;
+  const n=$('#b-nuova');if(n)n.onclick=()=>apriModulo(null);
+  for(const r of document.querySelectorAll('[data-s]'))r.onclick=()=>apriModulo(D.seg.find(x=>x.id==r.dataset.s))}
 
 /* finestra */
 function apri(html){$('#sheet').innerHTML=html;$('#ov').hidden=false;history.pushState({ov:1},'');$('#sheet .chiudi').onclick=()=>history.back()}
