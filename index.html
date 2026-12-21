@@ -197,7 +197,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-21i';
+const APP_VER='2026-12-21j';
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -207,7 +207,7 @@ const dt=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'';
 const kg=n=>n==null?'':Number(n).toLocaleString('it-IT',{maximumFractionDigits:2})+' kg';
 const num=n=>n==null?'':Number(n).toLocaleString('it-IT',{maximumFractionDigits:2});
 const GAS_NOME=g=>g||'gas non indicato';
-let ME=null, D={app:[],gas:[],tec:[],seg:[],ut:[]}, TAB='scadenze', F={q:'',tipo:'controllo',kpi:null,ord:'scadenza'};
+let ME=null, D={app:[],gas:[],tec:[],seg:[],ut:[],str:[]}, TAB='scadenze', F={q:'',tipo:'controllo',kpi:null,ord:'scadenza'};
 const ORDINA=arr=>[...arr].sort(F.ord==='nome'?(x,y)=>(x.targhetta||'').localeCompare(y.targhetta||'','it',{numeric:true,sensitivity:'base'}):(x,y)=>(x.prossima_scadenza||'9999').localeCompare(y.prossima_scadenza||'9999')||(x.targhetta||'').localeCompare(y.targhetta||'','it',{numeric:true}));
 const selOrd=()=>`<div class="chips ordina" id="ord"><span>Ordina per</span>${[['scadenza','Scadenza'],['nome','Nome']].map(([k,l])=>`<button data-o="${k}" aria-pressed="${F.ord===k}">${l}</button>`).join('')}</div>`;
 function agganciaOrd(fn){const el=$('#ord');if(el)el.onclick=e=>{const b=e.target.closest('button');if(!b)return;F.ord=b.dataset.o;fn()}}
@@ -242,13 +242,14 @@ async function avvia(){
   await carica();tabs();vai(TAB)}
 
 async function carica(){
-  const [a,g,t,sg,u]=await Promise.all([
+  const [a,g,t,sg,u,st]=await Promise.all([
     sb.from('v_apparecchiature').select('*').order('targhetta'),
     sb.from('v_giacenze').select('*'),
     sb.from('tecnici').select('*').order('cognome'),
     sb.from('segnalazioni').select('*').eq('tipo','intervento').order('created_at',{ascending:false}),
-    sb.from('profili').select('id,nome')]);
-  D.seg=sg.data||[];D.ut=u.data||[];
+    sb.from('profili').select('id,nome'),
+    sb.from('v_strumenti').select('*').order('ordine')]);
+  D.seg=sg.data||[];D.ut=u.data||[];D.str=st.data||[];
   if(a.error){$('#view').innerHTML=`<div class="vuoto">Errore nel caricamento: ${esc(a.error.message)}</div>`;return}
   D.app=a.data||[];D.gas=g.data||[];D.tec=t.data||[]}
 
@@ -267,12 +268,12 @@ function stato(a){
 function tabs(){
   const nScad=D.app.filter(a=>a.proprietario==='magrini'&&['r','o'].includes(stato(a).c)).length;
   const nSch=D.seg.filter(x=>ME.ruolo==='admin'?x.stato==='da_registrare':x.autore===ME.id&&x.stato==='rimandata').length;
-  const T=[['scadenze','Scadenze',nScad],['schede','Schede',nSch],['app','Apparecchiature'],['gas','Gas'],['tecnici','Tecnici']];
+  const T=[['scadenze','Scadenze',nScad],['schede','Schede',nSch],['app','Apparecchiature'],['gas','Gas'],['strumenti','Strumenti',D.str.filter(x=>x.attivo&&['r','o'].includes(statoStr(x).c)).length],['tecnici','Tecnici']];
   if(ME.ruolo==='admin')T.push(['utenti','Utenti']);
   $('#tabs').innerHTML=T.map(([k,l,n])=>`<button role="tab" data-t="${k}" aria-selected="${k===TAB}">${l}${n?`<span class="n">${n}</span>`:''}</button>`).join('');
   $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)vai(b.dataset.t)}}
 function vai(t){TAB=t;setTimeout(instAgg);for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-selected',b.dataset.t===t);
-  ({scadenze:vScadenze,schede:vSchede,app:vApp,gas:vGas,tecnici:vTecnici,utenti:vUtenti})[t]();scrollTo(0,0)}
+  ({scadenze:vScadenze,schede:vSchede,app:vApp,gas:vGas,strumenti:vStrumenti,tecnici:vTecnici,utenti:vUtenti})[t]();scrollTo(0,0)}
 
 function riga(a){const s=stato(a);
   const sub=[a.gas?GAS_NOME(a.gas)+(a.carica_kg?' · '+kg(a.carica_kg):''):null,a.t_co2eq!=null?num(a.t_co2eq)+' t CO2eq':null].filter(Boolean).join(' · ');
@@ -544,6 +545,64 @@ function vSchede(){const admin=ME.ruolo==='admin',L=D.seg;
     ${admin?'<p class="nota">La Banca Dati va aggiornata entro 30 giorni dall\'intervento. Dopo una riparazione, sopra le 5 t CO2eq, il controllo perdite va rifatto entro un mese.</p>':''}`;
   const n=$('#b-nuova');if(n)n.onclick=()=>apriModulo(null);
   for(const r of document.querySelectorAll('[data-s]'))r.onclick=()=>apriModulo(D.seg.find(x=>x.id==r.dataset.s))}
+
+/* STRUMENTI */
+const statoStr=s=>{if(!s.attivo)return {c:'n',t:'dismesso'};if(!s.scadenza)return {c:'r',t:'mai verificato'};const n=gg(s.scadenza);
+  if(n<0)return {c:'r',t:`scaduto da ${-n} gg`,n};if(n<=60)return {c:'o',t:`scade tra ${n} gg`,n};return {c:'g',t:dt(s.scadenza),n}};
+const nomeStr=s=>[s.marca,s.modello].filter(Boolean).join(' ')+(s.matricola?' · matr. '+s.matricola:'')+(s.identificativo?' · '+s.identificativo:'');
+function vStrumenti(){const admin=ME.ruolo==='admin';
+  const L=[...D.str].sort((a,b)=>(b.attivo-a.attivo)||(a.scadenza||'').localeCompare(b.scadenza||''));
+  const r=s=>{const t=statoStr(s);return `<button class="row" data-str="${s.id}"><span class="dot ${t.c}"></span><span class="t"><b>${esc(s.tipo)}</b><small>${esc(nomeStr(s))} · ${s.intervento==='T'?'taratura':'manutenzione'} ogni ${s.ciclo_mesi/12===1?'anno':s.ciclo_mesi/12+' anni'}</small></span><span class="bdg ${t.c}">${esc(t.t)}</span></button>`};
+  $('#view').innerHTML=`${admin?'<button class="btn" id="b-nstr" style="margin-bottom:10px">+ Nuovo strumento</button>':''}
+    <div class="sez">Strumenti e attrezzature · in ordine di scadenza</div><div class="list">${L.map(r).join('')||'<div class="vuoto">Nessuno strumento</div>'}</div>
+    <p class="nota">Taratura: cercafughe ogni anno, gli altri strumenti di misura ogni 2 anni. Manutenzione delle attrezzature ogni anno. Arancione = scade entro 60 giorni.</p>`;
+  for(const b of document.querySelectorAll('[data-str]'))b.onclick=()=>schedaStr(+b.dataset.str);
+  const n=$('#b-nstr');if(n)n.onclick=()=>modStr(null)}
+async function apriPdf(path){const w=window.open('','_blank');const {data,error}=await sb.storage.from('strumenti').createSignedUrl(path,300);
+  if(error){w&&w.close();alert(error.message);return}if(w)w.location=data.signedUrl;else location.href=data.signedUrl}
+async function schedaStr(id){const s=D.str.find(x=>x.id===id);if(!s)return;const t=statoStr(s),admin=ME.ruolo==='admin';
+  const kv=[['Marca',s.marca],['Modello',s.modello],['Matricola',s.matricola],['Identificativo',s.identificativo],['Intervento',s.intervento==='T'?'Taratura':'Manutenzione'],['Ciclo',s.ciclo_mesi+' mesi'],
+    ['Ultima verifica',dt(s.ultima_verifica)],['Scadenza',dt(s.scadenza)],['Ente',s.ente],['Proprietà',s.proprieta],['Note',s.note]].filter(x=>x[1]);
+  apri(`<div class="hd"><h2>${esc(s.tipo)}</h2><button class="chiudi" aria-label="Chiudi">×</button></div><span class="bdg ${t.c}">${esc(t.t)}</span>
+    <div class="card" style="margin-top:10px"><dl class="kv">${kv.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>${admin?'<p style="margin:10px 0 0"><button class="btn" id="b-mstr">Modifica dati</button></p>':''}</div>
+    ${admin?`<div class="card"><h3>Registra ${s.intervento==='T'?'taratura':'manutenzione'}</h3><form id="f-ver"><div class="grid2">
+      <div class="field"><label>Data</label><input type="date" id="v-data" required value="${oggiISO()}"></div>
+      <div class="field"><label>Tipo</label><select id="v-int"><option value="T"${s.intervento==='T'?' selected':''}>Taratura</option><option value="M"${s.intervento==='M'?' selected':''}>Manutenzione</option></select></div>
+      <div class="field"><label>N° rapporto</label><input id="v-rap" placeholder="es. Rapp. 360-26-A"></div>
+      <div class="field"><label>Ente / ditta</label><input id="v-ente" value="${esc(s.ente||'')}"></div></div>
+      <div class="field"><label>Rapporto PDF (facoltativo)</label><input type="file" id="v-file" accept="application/pdf,image/*"></div>
+      <button class="btn main">Registra</button><div class="msg err" id="v-msg"></div></form></div>`:''}
+    <div class="sez">Storico tarature e manutenzioni</div><div id="sv" class="list"><div class="load">Caricamento…</div></div>`);
+  const elenco=async()=>{const {data}=await sb.from('strumenti_verifiche').select('*').eq('strumento_id',id).order('data',{ascending:false});const el=$('#sv');if(!el)return;
+    el.innerHTML=(data||[]).map(v=>`<div class="mov"><span class="d">${dt(v.data)}</span><span class="w">${v.intervento==='T'?'Taratura':'Manutenzione'}${v.rapporto?' · '+esc(v.rapporto):''}${v.ente?' · '+esc(v.ente):''}
+      ${v.file_path?` · <button class="lnk" data-pdf="${esc(v.file_path)}">apri documento</button>`:admin?` · <label class="lnk">allega PDF<input type="file" hidden accept="application/pdf,image/*" data-up="${v.id}"></label>`:''}</span>${admin?`<button class="lnk" data-del="${v.id}" title="Elimina">elimina</button>`:''}</div>`).join('')||'<div class="vuoto">Nessuna registrazione</div>';
+    for(const b of el.querySelectorAll('[data-pdf]'))b.onclick=()=>apriPdf(b.dataset.pdf);
+    for(const i of el.querySelectorAll('[data-up]'))i.onchange=async()=>{const p=await carPdf(id,i.files[0]);if(!p)return;await sb.from('strumenti_verifiche').update({file_path:p}).eq('id',i.dataset.up);elenco()};
+    for(const b of el.querySelectorAll('[data-del]'))b.onclick=async()=>{if(!confirm('Eliminare questa registrazione?'))return;const {error}=await sb.from('strumenti_verifiche').delete().eq('id',b.dataset.del);if(error)return alert(error.message);await ricStr();schedaStrAgg(id)}};
+  elenco();
+  const m=$('#b-mstr');if(m)m.onclick=()=>{history.back();setTimeout(()=>modStr(s),50)};
+  const f=$('#f-ver');if(f)f.onsubmit=async e=>{e.preventDefault();$('#v-msg').textContent='';let p=null;
+    if($('#v-file').files[0]){p=await carPdf(id,$('#v-file').files[0]);if(!p)return}
+    const {error}=await sb.from('strumenti_verifiche').insert({strumento_id:id,data:$('#v-data').value,intervento:$('#v-int').value,rapporto:$('#v-rap').value||null,ente:$('#v-ente').value||null,file_path:p});
+    if(error)return $('#v-msg').textContent=error.message;await ricStr();schedaStrAgg(id)}}
+function schedaStrAgg(id){history.back();setTimeout(()=>{vai('strumenti');schedaStr(id)},60)}
+async function carPdf(id,file){if(!file)return null;if(file.size>10e6){alert('File troppo grande (massimo 10 MB)');return null}
+  const p=`${id}/${Date.now()}-${file.name.replace(/[^\w.\-]+/g,'_')}`;const {error}=await sb.storage.from('strumenti').upload(p,file,{contentType:file.type||'application/pdf'});
+  if(error){alert('Caricamento non riuscito: '+error.message);return null}return p}
+async function ricStr(){const {data}=await sb.from('v_strumenti').select('*').order('ordine');D.str=data||[];tabs()}
+function modStr(s){const n=!s;s=s||{tipo:'',marca:'',modello:'',matricola:'',identificativo:'',intervento:'T',ciclo_mesi:24,ente:'',proprieta:'proprietà',note:'',attivo:true};
+  const f=(l,k,t='text')=>`<div class="field"><label>${l}</label><input id="s-${k}" type="${t}" value="${esc(s[k]??'')}"></div>`;
+  apri(`<div class="hd"><h2>${n?'Nuovo strumento':esc(s.tipo)}</h2><button class="chiudi" aria-label="Chiudi">×</button></div><form id="f-str" class="card">
+    ${f('Descrizione','tipo')}<div class="grid2">${f('Marca','marca')}${f('Modello','modello')}${f('Matricola','matricola')}${f('Identificativo (es. M.004)','identificativo')}
+    <div class="field"><label>Intervento</label><select id="s-intervento"><option value="T"${s.intervento==='T'?' selected':''}>Taratura</option><option value="M"${s.intervento==='M'?' selected':''}>Manutenzione</option></select></div>
+    ${f('Ogni quanti mesi','ciclo_mesi','number')}${f('Ente / ditta','ente')}${f('Proprietà / noleggio / comodato','proprieta')}</div>${f('Note','note')}
+    ${n?'':`<label class="chk"><input type="checkbox" id="s-attivo"${s.attivo?' checked':''}> In uso (togli la spunta se è stato dismesso)</label>`}
+    <button class="btn main">Salva</button><div class="msg err" id="s-msg"></div></form>`);
+  $('#f-str').onsubmit=async e=>{e.preventDefault();const v=k=>$('#s-'+k).value.trim()||null;
+    const r={tipo:v('tipo'),marca:v('marca'),modello:v('modello'),matricola:v('matricola'),identificativo:v('identificativo'),intervento:v('intervento'),ciclo_mesi:+v('ciclo_mesi')||12,ente:v('ente'),proprieta:v('proprieta'),note:v('note')};
+    if(!r.tipo)return $('#s-msg').textContent='Scrivi la descrizione';if(!n)r.attivo=$('#s-attivo').checked;
+    const {error}=n?await sb.from('strumenti').insert({...r,ordine:99}):await sb.from('strumenti').update(r).eq('id',s.id);if(error)return $('#s-msg').textContent=error.message;
+    await ricStr();history.back();setTimeout(()=>vai('strumenti'),60)}}
 
 /* finestra */
 function apri(html){$('#sheet').innerHTML=html;$('#ov').hidden=false;history.pushState({ov:1},'');$('#sheet .chiudi').onclick=()=>history.back()}
