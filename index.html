@@ -218,7 +218,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-22v';
+const APP_VER='2026-12-22w';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -687,9 +687,10 @@ function controlla(d){const e=[];MANCA=[];const v=(p,l)=>{const x=get(d,p);if(x=
 async function avvisa(id,d){try{if(d){try{const b=await moduloPdf(d,{titolo:`Modulo intervento n. ${id}`,riga:`scheda portale n. ${id}`,piede:`Compilato dal portale F-gas Magrini da ${esc(nomeUt(ME.id))} il ${dt(oggiISO())}.`});
     await sb.storage.from('bolle').upload(`segnalazioni/${id}/modulo-${Date.now()}.pdf`,b,{contentType:'application/pdf'})}catch(e){console.warn('modulo pdf',e)}}const {data:{session}}=await sb.auth.getSession();await fetch(SB_URL+'/functions/v1/avviso-scheda',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({id})})}catch(e){}}
 
-/* FIRMA del tecnico: disegnata col dito una volta, salvata nel suo profilo (tabella firme) */
-let FIRMA;
-async function miaFirma(){if(FIRMA!==undefined)return FIRMA;const {data}=await sb.from('firme').select('firma').eq('user_id',ME.id);FIRMA=data&&data[0]?data[0].firma:null;return FIRMA}
+/* FIRMA del tecnico certificato: disegnata col dito una volta, salvata sul tecnico (tabella firme).
+   Con l'utente condiviso compare la firma del tecnico scelto in "A nome di quale tecnico". */
+let FIRME=null;
+async function firme(){if(FIRME)return FIRME;const {data}=await sb.from('firme').select('tecnico_id,firma');FIRME={};for(const x of data||[])FIRME[x.tecnico_id]=x.firma;return FIRME}
 function padFirma(box){box.innerHTML=`<canvas class="firma-pad"></canvas><div class="riga-b" style="margin-top:6px"><span class="nota">Firma qui con il dito o con il mouse</span><button type="button" class="lnk" id="f-canc">Cancella</button></div>`;
   const c=box.querySelector('canvas'),r=c.getBoundingClientRect(),k=2;c.width=r.width*k;c.height=r.height*k;const g=c.getContext('2d');g.scale(k,k);g.lineWidth=2.4;g.lineCap=g.lineJoin='round';g.strokeStyle='#0d2a6b';
   let giu=false,usato=false,u=null;const pt=e=>{const b=c.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
@@ -701,14 +702,20 @@ function padFirma(box){box.innerHTML=`<canvas class="firma-pad"></canvas><div cl
     for(let y=0;y<h;y+=2)for(let x=0;x<w;x+=2)if(px[(y*w+x)*4+3]>0){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
     const m=12;x0=Math.max(0,x0-m);y0=Math.max(0,y0-m);x1=Math.min(w,x1+m);y1=Math.min(h,y1+m);const sc=Math.min(1,500/(x1-x0),160/(y1-y0));
     const o=document.createElement('canvas');o.width=Math.round((x1-x0)*sc);o.height=Math.round((y1-y0)*sc);o.getContext('2d').drawImage(c,x0,y0,x1-x0,y1-y0,0,0,o.width,o.height);return o.toDataURL('image/png')}}}
-async function mostraFirma(){const box=$('#m-firma');if(!box)return null;const f=await miaFirma();let pad=null;
-  const disegna=()=>{if(FIRMA&&!pad){box.innerHTML=`<div class="field"><label>La tua firma</label><div class="firma-vista"><img src="${FIRMA}" alt="firma"><button type="button" class="lnk" id="f-rifai">Rifai la firma</button></div></div>`;
-      $('#f-rifai').onclick=()=>{pad=1;disegna()}}
-    else{box.innerHTML=`<div class="field"><label>${FIRMA?'Nuova firma':'La tua firma <i class="req">*</i>'}</label><div id="f-pad"></div><p class="nota">${FIRMA?'':'La firmi una volta sola: resta salvata e va sul modulo di ogni tua scheda.'}</p></div>`;pad=padFirma($('#f-pad'))}};
+async function mostraFirma(){const box=$('#m-firma');if(!box)return null;await firme();let pad=null,tec=null;
+  const tecSel=()=>{const s=document.querySelector('#modulo [data-k="tecnici.0"]');return (s&&s.value)||(ME.tecnico_id?String(ME.tecnico_id):'')};
+  const nomeT=id=>{const x=D.tec.find(y=>String(y.id)===String(id));return x?x.cognome+' '+x.nome:''};
+  const disegna=()=>{tec=tecSel();pad=null;const f=tec&&FIRME[tec];
+    if(!tec){box.innerHTML='<p class="nota">Scegli il tecnico certificato: qui comparirà la sua firma.</p>';return}
+    if(f){box.innerHTML=`<div class="field"><label>Firma di ${esc(nomeT(tec))}</label><div class="firma-vista"><img src="${f}" alt="firma"><button type="button" class="lnk" id="f-rifai">Rifai la firma</button></div></div>`;
+      $('#f-rifai').onclick=()=>{box.innerHTML=`<div class="field"><label>Nuova firma di ${esc(nomeT(tec))}</label><div id="f-pad"></div></div>`;pad=padFirma($('#f-pad'))}}
+    else{box.innerHTML=`<div class="field"><label>Firma di ${esc(nomeT(tec))} <i class="req">*</i></label><div id="f-pad"></div><p class="nota">Si firma una volta sola: resta salvata e va sul modulo di ogni scheda di ${esc(nomeT(tec))}.</p></div>`;pad=padFirma($('#f-pad'))}};
   disegna();
-  return async()=>{if(pad&&pad!==1&&!pad.vuota()){const png=pad.png();const {error}=await sb.rpc('salva_firma',{p_firma:png});if(error)throw error;FIRMA=png}
-    if(!FIRMA)throw new Error('Manca la tua firma: firma nel riquadro sopra il pulsante');
-    return {img:FIRMA,nome:nomeUt(ME.id),il:new Date().toISOString()}}}
+  $('#modulo').addEventListener('change',e=>{if(e.target.dataset.k==='tecnici.0'&&e.target.value!==tec)disegna()});
+  return async()=>{if(!tec)tec=tecSel();if(!tec)return null;
+    if(pad&&!pad.vuota()){const png=pad.png();const {error}=await sb.rpc('salva_firma',{p_tecnico:+tec,p_firma:png});if(error)throw error;FIRME[tec]=png}
+    if(!FIRME[tec])throw new Error('Manca la firma del tecnico: firma nel riquadro sopra il pulsante');
+    return {img:FIRME[tec],nome:nomeT(tec),tecnico_id:+tec,il:new Date().toISOString()}}}
 function apriModulo(seg){const admin=ME.ruolo==='admin';
   SCH={seg:seg||null,dati:seg?structuredClone(seg.dati):schedaVuota()};
   const mia=seg&&seg.autore===ME.id,mod=!seg||admin&&['da_registrare','rimandata'].includes(seg.stato)||mia&&['da_registrare','rimandata'].includes(seg.stato);
