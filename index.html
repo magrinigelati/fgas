@@ -214,7 +214,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-22r';
+const APP_VER='2026-12-22s';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -644,7 +644,7 @@ function moduloHTML(){const d=SCH.dati,ap=d.app,iv=d.int,t=iv.tipi,imr=['install
    ${t.includes('controllo_perdite')?`<div class="box"><h4>Controllo perdite</h4>${a&&a.t_co2eq!=null&&a.t_co2eq<5?`<p class="nota">Attenzione: questa apparecchiatura ha ${num(a.t_co2eq)} t CO2eq, sotto le 5 tonnellate.</p>`:''}${scelta('Esito','int.esito',[['nessuna','Nessuna perdita'],['rilevata','Perdita rilevata']],{req:1})}</div>`:''}
    ${t.includes('smantellamento')?`<div class="box"><h4>Smantellamento</h4>${scelta('F-gas recuperati','int.smant.si',SN,{req:1,rr:1})}${iv.smant.si==='si'?`<div class="grid2">${fld('Gas','int.smant.gas',{req:1,nd:1,list:'dl-gas'})}${fld('Quantità (kg)','int.smant.kg',{req:1,nd:1,im:'decimal'})}</div>`:''}${scelta('Misura adottata','int.smant.misura',MISURE,{req:1})}</div>`:''}
   </div>
-  <div class="card">${fld('Osservazioni','osservazioni',{area:1})}<p class="nota">Dove hai messo N.D. scrivi qui il motivo.</p></div>`}
+  <div class="card">${fld('Osservazioni','osservazioni',{area:1})}<p class="nota">Facoltative: se hai messo N.D. puoi scrivere qui il motivo.</p></div>`}
 
 function leggi(){const d=SCH.dati,el=$('#modulo');if(!el)return d;
   for(const i of el.querySelectorAll('[data-k]'))put(d,i.dataset.k,i.value);
@@ -676,7 +676,6 @@ function controlla(d){const e=[],v=(p,l)=>{const x=get(d,p);if(x==null||String(x
     if(g&&g!=='N.D.'&&ga&&ga!=='N.D.'&&g!==ga&&g!==String(d.app.gas2||'').toUpperCase())e.push(`il gas aggiunto (${r.gas}) è diverso da quello dell'apparecchiatura (${d.app.gas}): se l'avete sostituito, cambia il Tipo gas dell'apparecchiatura`)}}
   if(t.includes('controllo_perdite'))v('int.esito','esito controllo perdite');
   if(t.includes('smantellamento')){v('int.smant.si','smantellamento: F-gas recuperati sì/no');if(iv.smant.si==='si'){v('int.smant.gas','smantellamento: gas');v('int.smant.kg','smantellamento: kg')}v('int.smant.misura','misura adottata')}
-  if(JSON.stringify(d).includes('"N.D."')&&!String(d.osservazioni||'').trim())e.push('osservazioni (hai messo N.D.: scrivi il motivo)');
   return e}
 
 async function avvisa(id,d){try{if(d){try{const b=await moduloPdf(d,{titolo:`Modulo intervento n. ${id}`,riga:`scheda portale n. ${id}`,piede:`Compilato dal portale F-gas Magrini da ${esc(nomeUt(ME.id))} il ${dt(oggiISO())}.`});
