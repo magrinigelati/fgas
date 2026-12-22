@@ -158,6 +158,8 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 .tagk.T{background:#e3edfb;color:#1e5fb4}.tagk.M{background:#f3e8fa;color:#8a3fb0}
 :root[data-theme="dark"] .tagk.T{background:#16294a;color:#8cb8ff}:root[data-theme="dark"] .tagk.M{background:#2e1a3a;color:#d3a6f2}
 .sez.T{color:#1e5fb4}.sez.M{color:#8a3fb0}:root[data-theme="dark"] .sez.T{color:#8cb8ff}:root[data-theme="dark"] .sez.M{color:#d3a6f2}
+.firma{text-align:center;margin:26px 0 6px;font-size:12px;color:var(--muted);opacity:.6;letter-spacing:.02em}
+.firma a{color:inherit;text-decoration:none}.firma a:hover,.firma a:focus-visible{text-decoration:underline;opacity:1}
 .chk{display:flex;gap:8px;align-items:center;margin:8px 0}.chk input{width:auto}
 .sola{opacity:.85}
 #b-nuova{margin-bottom:4px}
@@ -175,6 +177,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
     <div class="msg err" id="l-msg"></div>
   </form>
   <div class="help">Password dimenticata? Chiama l'ufficio al <a href="tel:+390858941066"><b>085 8941066</b></a>: ti diamo una password provvisoria, da cambiare al primo accesso.</div>
+  <p class="firma">Realizzato e curato da <a href="https://prosperialfonso.com" target="_blank" rel="noopener">Alfonso Prosperi</a></p>
   <p class="firma">Realizzato e curato da <a href="https://prosperialfonso.com" target="_blank" rel="noopener">Alfonso Prosperi</a></p>
 </section>
 
@@ -196,6 +199,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
   <nav class="tabs" role="tablist" id="tabs"></nav>
 </header>
 <main id="view"><div class="load">Caricamento…</div></main>
+<p class="firma" style="padding-bottom:18px">Realizzato e curato da <a href="https://prosperialfonso.com" target="_blank" rel="noopener">Alfonso Prosperi</a></p>
 </div>
 
 <div class="inst" id="inst" hidden><button type="button" class="inst-b" id="inst-b"><span aria-hidden="true">📲</span> Installa come app</button><button type="button" class="inst-x" id="inst-x" aria-label="Chiudi">×</button></div>
@@ -206,7 +210,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-22i';
+const APP_VER='2026-12-22j';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
