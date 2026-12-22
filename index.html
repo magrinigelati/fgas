@@ -218,7 +218,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-22w';
+const APP_VER='2026-12-22x';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -728,7 +728,7 @@ function apriModulo(seg){const admin=ME.ruolo==='admin';
   $('#view').innerHTML=`<button class="btn" id="m-indietro">← Schede</button>
     <h2 class="titolo">${seg?`Scheda n. ${seg.id}`:'Nuova scheda intervento'}</h2>
     ${seg?`<p class="nota">Inviata da ${esc(nomeUt(seg.autore))} il ${dt(seg.created_at)} · <span class="bdg ${s[0]}">${s[1]}</span>${seg.gestita_il?` · gestita il ${dt(seg.gestita_il)}`:''}</p>`:''}
-    ${seg?`<p><button class="btn" id="m-stampa">📝 Modulo in PDF</button></p>`:''}
+    ${seg?`<p><button class="btn" id="m-stampa">📝 Modulo in PDF</button>${admin&&seg.stato==='annullata'?' <button class="btn" id="m-elimina">🗑 Elimina scheda annullata</button>':''}</p>`:''}
     ${seg?avvisoCambi(d,true):''}
     ${seg&&seg.nota_admin?`<div class="card avviso"><b>Nota dell'amministratore:</b> ${esc(seg.nota_admin)}</div>`:''}
     ${scad!=null?`<div class="card avviso">Da registrare in Banca Dati entro il <b>${dt(piu30(d.data))}</b> (${scad<0?`scaduto da ${-scad} gg`:scad===0?'oggi':`tra ${scad} gg`}).${ctrl?` Dopo la riparazione serve un controllo perdite entro il <b>${dt(piuMese(d.data))}</b>.`:''}</div>`:''}
@@ -743,6 +743,7 @@ function apriModulo(seg){const admin=ME.ruolo==='admin';
       <div class="msg err" id="m-msg"></div></div>`:''}`;
   $('#m-indietro').onclick=()=>vai('schede');disegna();scrollTo(0,0);
   if($('#m-stampa'))$('#m-stampa').onclick=()=>stampaModulo(seg.id);
+  if($('#m-elimina'))$('#m-elimina').onclick=()=>eliminaSeg(seg.id,'schede');
   const msg=t=>{$('#m-msg').textContent=t};
   const okDati=()=>{const d=leggi(),e=controlla(d);for(const x of document.querySelectorAll('#modulo .manca'))x.classList.remove('manca');
     if(!e.length){msg('');return d}
@@ -769,6 +770,8 @@ function apriModulo(seg){const admin=ME.ruolo==='admin';
     const {error}=await sb.rpc('convalida_segnalazione',{p_id:seg.id,p_dati:d,p_opz:opz()});
     if(error)return msg(error.message);fine('Scheda convalidata')}}
 
+async function eliminaSeg(id,dove){if(!confirm('Eliminare definitivamente questa scheda annullata? Sparisce dall\'elenco e non si può recuperare.'))return;
+  const {error}=await sb.rpc('elimina_segnalazione',{p_id:id});if(error)return alert(error.message);await carica();tabs();vai(dove)}
 function rigaScheda(x){const d=x.dati||{},s=ST_SCH[x.stato]||['n',x.stato];
   if(x.tipo==='acquisto')return `<button class="row" data-s="${x.id}"><span class="dot ${s[0]}"></span><span class="t"><b>🛒 Acquisto ${esc(d.gas||'gas')} · ${esc(d.kg||'?')} kg</b><small>${dt(d.data)} · ${esc(d.fornitore||'fornitore non indicato')} · ${esc(nomeUt(x.autore))}${x.foto&&x.foto.length?' · 📷 bolla':' · senza bolla'}</small></span><span class="bdg ${s[0]}">${s[1]}</span></button>`;
   let b=`<span class="bdg ${s[0]}">${s[1]}</span>`;
@@ -815,8 +818,9 @@ async function apriAcquisto(seg){const admin=ME.ruolo==='admin',mia=seg&&seg.aut
       <div class="riga-b"><button class="btn" id="a-salva">Salva modifiche</button><button class="btn" id="a-rimanda">Rimanda al tecnico</button><button class="btn" id="a-annulla">Annulla</button></div>`
       :`<button class="btn main" id="a-invia">${seg?'Salva e reinvia':'Invia'}</button>${seg?'<div class="riga-b"><button class="btn" id="a-annulla">Annulla</button></div>':''}`}
       <div class="msg err" id="a-msg"></div></div>`:''}
+    ${seg&&admin&&seg.stato==='annullata'?'<p><button class="btn" id="a-elimina">🗑 Elimina acquisto annullato</button></p>':''}
     ${seg&&seg.stato==='convalidata'?'<p class="nota">Convalidato: il carico è nel magazzino, sezione Gas.</p>':!seg?'<p class="nota">All\'invio il carico entra subito nel magazzino. Puoi correggerlo finché l\'amministratore non lo convalida.</p>':''}`;
-  scrollTo(0,0);$('#a-indietro').onclick=()=>vai('gas');
+  scrollTo(0,0);$('#a-indietro').onclick=()=>vai('gas');if($('#a-elimina'))$('#a-elimina').onclick=()=>eliminaSeg(seg.id,'gas');
   const dBolla=()=>{$('#a-bolla').innerHTML=`${bolla?`<button type="button" class="btn" id="a-vedi">📄 Vedi bolla</button> `:''}${file?`<span class="nota">Nuovo file: ${esc(file.name)}</span> `:''}${mod||(admin&&seg)?`<label class="btn">${bolla||file?(mod?'📷 Cambia foto':'📷 Sostituisci con una scansione migliore'):'📷 Fotografa o allega la bolla'}<input type="file" id="a-file" hidden accept="image/*,application/pdf"></label>`:''}${!bolla&&!file&&!mod&&!admin?'<span class="nota">Nessuna bolla</span>':''}`;
     if($('#a-vedi'))$('#a-vedi').onclick=()=>apriFile('bolle',bolla);if($('#a-file'))$('#a-file').onchange=async e=>{file=e.target.files[0]||null;if(mod||!file)return dBolla();
       /* acquisto già convalidato o annullato: l'amministratore sostituisce subito la bolla */
