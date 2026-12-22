@@ -201,7 +201,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-22e';
+const APP_VER='2026-12-22f';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -781,8 +781,8 @@ function vStrumenti(){const admin=ME.ruolo==='admin';
   const L=D.str.filter(x=>x.attivo||F.strDis).sort((a,b)=>(b.attivo-a.attivo)||(F.ord==='nome'?(a.tipo||'').localeCompare(b.tipo||'','it',{sensitivity:'base'}):(a.scadenza||'').localeCompare(b.scadenza||'')||(a.tipo||'').localeCompare(b.tipo||'','it')));
   const r=s=>{const t=statoStr(s);return `<button class="row" data-str="${s.id}"><span class="dot ${t.c}"></span><span class="t"><b>${esc(s.tipo)}</b><small>${esc([nomeStr(s),''].filter(Boolean).join(' · '))}${nomeStr(s)?' · ':''}${s.intervento==='T'?'taratura':'manutenzione'} ogni ${s.ciclo_mesi/12===1?'anno':s.ciclo_mesi/12+' anni'}</small></span><span class="bdg ${t.c}">${esc(t.t)}</span></button>`};
   $('#view').innerHTML=`${admin?'<button class="btn" id="b-nstr" style="margin-bottom:10px">+ Nuovo strumento</button>':''}
-    ${selOrd()}<div class="sez">Strumenti e attrezzature · in ordine di ${F.ord==='nome'?'nome':'scadenza'}</div><div class="list">${L.map(r).join('')||'<div class="vuoto">Nessuno strumento</div>'}</div>
-    <p class="nota">Taratura: cercafughe ogni anno, gli altri strumenti di misura ogni 2 anni. Arancione = scade entro 60 giorni.${D.str.some(x=>!x.attivo)?` <button class="lnk" id="b-strdis">${F.strDis?'Nascondi':'Mostra'} anche i non seguiti (${D.str.filter(x=>!x.attivo).length})</button>`:''}</p>`;
+    ${selOrd()}${[['T','Tarature · da ente esterno'],['M','Manutenzioni · fatte dai nostri tecnici']].map(([k,tit])=>{const A=L.filter(x=>(x.intervento||'T')===k);return A.length?`<div class="sez">${tit}</div><div class="list">${A.map(r).join('')}</div>`:''}).join('')||'<div class="vuoto">Nessuno strumento</div>'}
+    <p class="nota">Tarature presso ente esterno: cercafughe ogni anno, gli altri strumenti di misura ogni 2 anni. Manutenzioni interne delle attrezzature ogni anno. Arancione = scade entro 60 giorni.${D.str.some(x=>!x.attivo)?` <button class="lnk" id="b-strdis">${F.strDis?'Nascondi':'Mostra'} anche i non seguiti (${D.str.filter(x=>!x.attivo).length})</button>`:''}</p>`;
   agganciaOrd(vStrumenti);const sd=$('#b-strdis');if(sd)sd.onclick=()=>{F.strDis=!F.strDis;vStrumenti()};for(const b of document.querySelectorAll('[data-str]'))b.onclick=()=>schedaStr(+b.dataset.str);
   const n=$('#b-nstr');if(n)n.onclick=()=>modStr(null)}
 async function apriPdf(path){const w=window.open('','_blank');const {data,error}=await sb.storage.from('strumenti').createSignedUrl(path,300);
