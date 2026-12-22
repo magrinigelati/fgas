@@ -57,6 +57,8 @@ input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:
 input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
 .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);cursor:pointer}
 .btn.main{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600;width:100%;justify-content:center;padding:13px}
+.field.manca input,.field.manca select,.field.manca textarea{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}.field.manca>label{color:var(--red)}.card.manca .pills.big,.field.manca .pills{outline:2px solid var(--red);outline-offset:3px;border-radius:10px}
+ul.mancano{margin:6px 0 6px 18px;padding:0}ul.mancano li{margin:2px 0}
 .msg{min-height:20px;margin-top:10px;font-size:15px}.msg.err{color:var(--red)}.msg.ok{color:var(--green)}
 .help{font-size:14px;color:var(--muted);margin-top:22px}
 .top{position:sticky;top:0;z-index:5;background:var(--head);color:var(--head-ink);padding:10px 14px 0;padding-top:max(10px,env(safe-area-inset-top))}
@@ -214,7 +216,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-22s';
+const APP_VER='2026-12-22t';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -663,11 +665,12 @@ function aggModulo(){const el=$('#modulo');
   const n=$('#m-nuova');if(n)n.onclick=()=>{leggi();SCH.dati.nuova=true;SCH.dati.app=appDaRecord(null);disegna()};
   const m=$('#m-elenco');if(m)m.onclick=()=>{leggi();SCH.dati.nuova=false;SCH.dati.app=null;disegna()}}
 
-function controlla(d){const e=[],v=(p,l)=>{const x=get(d,p);if(x==null||String(x).trim()==='')e.push(l)};
+let MANCA=[];
+function controlla(d){const e=[];MANCA=[];const v=(p,l)=>{const x=get(d,p);if(x==null||String(x).trim()===''){e.push(l);MANCA.push(p)}};
   v('data','data intervento');if(!d.app)e.push('apparecchiatura');else{if(d.nuova)v('app.nome','nome apparecchiatura');
     [['codice_bd','codice univoco'],['matricola','matricola'],['marca','marca'],['carica_kg','carica massima'],['gas','tipo gas'],['categoria','tipo apparecchiatura'],['destinazione','destinazione d\'uso'],['ermetica','ermeticamente sigillata'],['rilevamento','rilevamento perdite'],['data_installazione','data di installazione']].forEach(([k,l])=>v('app.'+k,l));
     for(const k of ['carica_kg','carica2_kg']){const x=d.app[k];if(x&&x!=='N.D.'&&!/^\d+([.,]\d+)?$/.test(String(x).trim()))e.push('carica: scrivi solo il numero dei kg')}}
-  if(!d.tecnici[0])e.push('tecnico');const iv=d.int,t=iv.tipi;if(!t.length)e.push('tipo di intervento');
+  if(!d.tecnici[0]){e.push('tecnico');MANCA.push('tecnici.0')}const iv=d.int,t=iv.tipi;if(!t.length){e.push('tipo di intervento');MANCA.push('__tipi')}
   if(['installazione','manutenzione','riparazione'].some(x=>t.includes(x))){if(t.includes('installazione'))v('int.vendita.si','vendita sì/no');
     for(const [k,l] of [['presenti','F-gas presenti'],['recuperati','F-gas recuperati'],['aggiunti','F-gas aggiunti']]){v(`int.${k}.si`,l+' sì/no');if(iv[k].si==='si'&&k!=='aggiunti'){v(`int.${k}.gas`,l+': gas');v(`int.${k}.kg`,l+': kg')}}
     if(iv.aggiunti.si==='si'){v('int.aggiunti.provenienza','provenienza gas aggiunto');v('int.aggiunti.righe.0.gas','gas aggiunto');v('int.aggiunti.righe.0.kg','kg aggiunti');v('int.aggiunti.righe.0.origine','origine gas aggiunto');
@@ -707,7 +710,10 @@ function apriModulo(seg){const admin=ME.ruolo==='admin';
   $('#m-indietro').onclick=()=>vai('schede');disegna();scrollTo(0,0);
   if($('#m-stampa'))$('#m-stampa').onclick=()=>stampaModulo(seg.id);
   const msg=t=>{$('#m-msg').textContent=t};
-  const okDati=()=>{const d=leggi(),e=controlla(d);if(e.length){msg('Mancano: '+[...new Set(e)].join(', '));return null}return d};
+  const okDati=()=>{const d=leggi(),e=controlla(d);for(const x of document.querySelectorAll('#modulo .manca'))x.classList.remove('manca');
+    if(!e.length){msg('');return d}
+    for(const k of MANCA){const f=k==='__tipi'?document.querySelector('#modulo [data-tipo]'):document.querySelector(`#modulo [data-k="${k}"],#modulo [data-r="${k}"]`);const c=f&&(f.closest('.field')||f.closest('.card'));if(c)c.classList.add('manca')}
+    $('#m-msg').innerHTML=`<b>Mancano ${new Set(e).size} dati:</b><ul class="mancano">${[...new Set(e)].map(x=>`<li>${esc(x)}</li>`).join('')}</ul><small>I campi da completare sono segnati in rosso.</small>`;return null};
   const fine=async t=>{await carica();tabs();vai('schede');if(t)setTimeout(()=>alert(t),50)};
   const b=id=>$(id)||{};
   const opz=()=>({data_bd:$('#o-bd').value,aggiorna_app:$('#o-agg')?$('#o-agg').checked:true,recupero_magazzino:$('#o-rec').checked,nota:$('#o-nota').value});
