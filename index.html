@@ -210,7 +210,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-22j';
+const APP_VER='2026-12-22k';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -774,7 +774,7 @@ async function apriAcquisto(seg){const admin=ME.ruolo==='admin',mia=seg&&seg.aut
   b('#a-invia').onclick=async e=>{const x=leggiA();if(!ok(x))return;e.target.disabled=true;msg('Invio in corso…');
     try{let id=seg&&seg.id;
       if(!id){const r=await sb.from('segnalazioni').insert({tipo:'acquisto',stato:'da_registrare',dati:x,autore:ME.id}).select('id').single();if(r.error)throw r.error;id=r.data.id}
-      const p=await su(id);const r=await sb.rpc('applica_segnalazione',{p_id:id,p_dati:x,p_opz:{},p_bolla:p});if(r.error)throw r.error;
+      const p=await su(id);const r=await sb.rpc('applica_segnalazione',{p_id:id,p_dati:x,p_opz:{},p_bolla:p});if(r.error)throw r.error;avvisa(id);
       fine(seg?'Acquisto corretto: il magazzino è aggiornato.':`Acquisto inviato: ${x.kg} kg di ${x.gas} già caricati in magazzino.`)}catch(err){e.target.disabled=false;msg(err.message)}};
   b('#a-salva').onclick=async()=>{const x=leggiA();if(!ok(x))return;try{const p=await su(seg.id);const r=await sb.rpc('applica_segnalazione',{p_id:seg.id,p_dati:x,p_opz:{},p_bolla:p});if(r.error)throw r.error;
     await sb.from('segnalazioni').update({nota_admin:$('#a-nadm').value||null}).eq('id',seg.id);fine('Modifiche salvate: il magazzino è aggiornato')}catch(err){msg(err.message)}};
