@@ -186,7 +186,6 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
   </form>
   <div class="help">Password dimenticata? Chiama l'ufficio al <a href="tel:+390858941066"><b>085 8941066</b></a>: ti diamo una password provvisoria, da cambiare al primo accesso.</div>
   <p class="firma">Realizzato e curato da <a href="https://prosperialfonso.com" target="_blank" rel="noopener">Alfonso Prosperi</a></p>
-  <p class="firma">Realizzato e curato da <a href="https://prosperialfonso.com" target="_blank" rel="noopener">Alfonso Prosperi</a></p>
 </section>
 
 <section id="s-pass" class="screen" hidden>
@@ -218,7 +217,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-22x';
+const APP_VER='2026-12-22y';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -365,7 +364,7 @@ async function scheda(id){
 const TIPI_N={installazione:'Installazione',manutenzione:'Manutenzione',riparazione:'Riparazione',controllo_perdite:'Controllo perdite',smantellamento:'Smantellamento'};
 async function interventiApp(id){const {data}=await sb.from('interventi').select('id,data,tipi,esito_perdite,gas_aggiunto,kg_aggiunto,kg_recuperato,pdf_bd,pdf_modulo,segnalazione_id,registrato_bd,convalidato').eq('apparecchiatura_id',id).order('data',{ascending:false});
   const el=$('#si');if(!el)return;const admin=ME.ruolo==='admin';
-  const doc=(i,col,nome)=>{const v=i[col];const vedi=v?`<button class="lnk" data-vd="${esc(v)}">${nome}</button>`:col==='pdf_modulo'&&i.segnalazione_id?`<button class="lnk" data-st="${i.segnalazione_id}">${nome}</button>`:col==='pdf_modulo'&&i.registrato_bd?`<button class="lnk" data-ric="${i.id}">📝 modulo ricostruito</button>`:'';
+  const doc=(i,col,nome)=>{const v=i[col];const vedi=v?`<button class="lnk" data-vd="${esc(v)}">${nome}</button>`:col==='pdf_modulo'&&i.segnalazione_id&&D.seg.some(x=>x.id===i.segnalazione_id)?`<button class="lnk" data-st="${i.segnalazione_id}">${nome}</button>`:col==='pdf_modulo'&&i.registrato_bd?`<button class="lnk" data-ric="${i.id}">📝 modulo ricostruito</button>`:'';
     const up=admin?`<label class="lnk">${v?'sostituisci':'allega '+(col==='pdf_bd'?'dichiarazione':'modulo')}<input type="file" hidden accept="application/pdf,image/*" data-ud="${i.id}" data-col="${col}"></label>`:'';
     return [vedi,up].filter(Boolean).join(' · ')};
   el.innerHTML=(data||[]).length?data.map(i=>`<div class="mov"><span class="d">${dt(i.data)}</span><span class="w">${esc((i.tipi||[]).map(t=>TIPI_N[t]||t).join(', '))}${i.esito_perdite?' · '+(i.esito_perdite==='nessuna'?'nessuna perdita':'perdita rilevata'):''}${i.kg_aggiunto?' · aggiunti '+kg(i.kg_aggiunto):''}${i.kg_recuperato?' · recuperati '+kg(i.kg_recuperato):''}${i.convalidato===false?' <span class="bdg o">da convalidare</span>':''}
@@ -435,7 +434,7 @@ function moduloDoc(d,m){
     <div class="b"><b>${X(t.includes('smantellamento'))} SMANTELLAMENTO</b><div class="r">FGAS RECUPERATI ${sn((iv.smant||{}).si)} · gas: <b>${v((iv.smant||{}).gas)}</b> quantità (kg): <b>${v((iv.smant||{}).kg)}</b></div>
       <div class="r">MISURA ADOTTATA: ${MISURE.map(([k,l])=>`${X((iv.smant||{}).misura===k)} ${l.toLowerCase()}`).join(' &nbsp; ')}</div></div>
     <div class="r">OSSERVAZIONI: <b>${v(d.osservazioni)}</b></div>
-    ${d.firma&&d.firma.img?`<div class="r" style="margin-top:14px">FIRMA DEL TECNICO: <img src="${d.firma.img}" alt="firma" style="height:60px;vertical-align:middle;margin-left:8px"> <span class="n">${esc(d.firma.nome||'')} · ${new Date(d.firma.il).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})}</span></div>`:`<div class="r" style="margin-top:22px">FIRMA DEL TECNICO: <span style="display:inline-block;width:70mm;border-bottom:1px solid #333">&nbsp;</span></div>`}
+    ${d.firma&&PNG_OK(d.firma.img)?`<div class="r" style="margin-top:14px">FIRMA DEL TECNICO: <img src="${PNG_OK(d.firma.img)?d.firma.img:''}" alt="firma" style="height:60px;vertical-align:middle;margin-left:8px"> <span class="n">${esc(d.firma.nome||'')} · ${new Date(d.firma.il).toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'})}${d.firma.corretta_admin?` · dati corretti dall'amministratore il ${dt(d.firma.corretta_admin)}`:''}</span></div>`:`<div class="r" style="margin-top:22px">FIRMA DEL TECNICO: <span style="display:inline-block;width:70mm;border-bottom:1px solid #333">&nbsp;</span></div>`}
     <p class="n">${m.piede}</p>`;
   return {css:MOD_CSS,corpo}}
 /* PDF del modulo da allegare alla mail: libreria caricata solo quando serve */
@@ -522,7 +521,7 @@ async function intTecnico(id){const t=D.tec.find(x=>x.id===id);if(!t)return;
     $('#ti-sum').innerHTML=`<b>${arr.length}</b> interventi${anno?' nel '+anno:''} · ${cp} controlli perdite · ${rp} riparazioni${kgA?` · ${num(kgA)} kg di gas aggiunti`:''}`;
     $('#ti-anni').innerHTML=[...anni.map(a=>`<button data-a="${a}" aria-pressed="${a===anno}">${a}</button>`),`<button data-a="" aria-pressed="${!anno}">Tutti</button>`].join('');
     $('#ti-l').innerHTML=arr.length?arr.map(i=>`<div class="mov"><span class="d">${dt(i.data)}</span><span class="w"><b>${esc(nome(i))}</b> · ${esc((i.tipi||[]).map(x=>TIPI_N[x]||x).join(', '))}${i.esito_perdite?' · '+(i.esito_perdite==='nessuna'?'nessuna perdita':'perdita rilevata'):''}${i.kg_aggiunto?' · aggiunti '+kg(i.kg_aggiunto)+(i.gas_aggiunto?' '+esc(i.gas_aggiunto):''):''}${i.kg_recuperato?' · recuperati '+kg(i.kg_recuperato):''}${i.convalidato===false?' <span class="bdg o">da convalidare</span>':''}
-      <span class="bolla">${i.pdf_bd?`<button class="lnk" data-vd="${esc(i.pdf_bd)}">📄 dichiarazione</button> · `:''}${i.pdf_modulo?`<button class="lnk" data-vd="${esc(i.pdf_modulo)}">📝 modulo</button>`:i.segnalazione_id?`<button class="lnk" data-st="${i.segnalazione_id}">📝 modulo</button>`:i.registrato_bd?`<button class="lnk" data-ric="${i.id}">📝 modulo ricostruito</button>`:''}</span></span></div>`).join(''):'<div class="vuoto">Nessun intervento</div>';
+      <span class="bolla">${i.pdf_bd?`<button class="lnk" data-vd="${esc(i.pdf_bd)}">📄 dichiarazione</button> · `:''}${i.pdf_modulo?`<button class="lnk" data-vd="${esc(i.pdf_modulo)}">📝 modulo</button>`:i.segnalazione_id&&D.seg.some(x=>x.id===i.segnalazione_id)?`<button class="lnk" data-st="${i.segnalazione_id}">📝 modulo</button>`:i.registrato_bd?`<button class="lnk" data-ric="${i.id}">📝 modulo ricostruito</button>`:''}</span></span></div>`).join(''):'<div class="vuoto">Nessun intervento</div>';
     for(const b of $('#ti-l').querySelectorAll('[data-vd]'))b.onclick=()=>apriFile('documenti',b.dataset.vd);
     for(const b of $('#ti-l').querySelectorAll('[data-st]'))b.onclick=()=>stampaModulo(+b.dataset.st);
     for(const b of $('#ti-l').querySelectorAll('[data-ric]'))b.onclick=()=>stampaRicostruito(+b.dataset.ric)};
@@ -568,8 +567,9 @@ const ST_SCH={da_registrare:['o','da convalidare'],rimandata:['r','rimandata al 
 const lab=(L,k)=>(L.find(x=>x[0]===k)||[,k||''])[1];
 const nomeTec=id=>{const t=D.tec.find(x=>x.id==id);return t?t.cognome+' '+t.nome:''};
 const nomeUt=id=>(D.ut.find(u=>u.id===id)||{}).nome||'';
-const piu30=d=>{const x=new Date(d+'T00:00:00');x.setDate(x.getDate()+30);return x.toISOString().slice(0,10)};
-const piuMese=d=>{const x=new Date(d+'T00:00:00');x.setMonth(x.getMonth()+1);return x.toISOString().slice(0,10)};
+const isoLoc=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+const piu30=d=>{const x=new Date(d+'T00:00:00');x.setDate(x.getDate()+30);return isoLoc(x)};
+const piuMese=d=>{const x=new Date(d+'T00:00:00');x.setMonth(x.getMonth()+1);return isoLoc(x)};
 const oggiISO=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const get=(o,p)=>p.split('.').reduce((x,k)=>x==null?x:x[k],o);
 const put=(o,p,v)=>{const k=p.split('.');let x=o;k.slice(0,-1).forEach(s=>{if(x[s]==null)x[s]=/^\d+$/.test(s)?[]:{};x=x[s]});x[k.at(-1)]=v};
@@ -668,11 +668,11 @@ function aggModulo(){const el=$('#modulo');
   const n=$('#m-nuova');if(n)n.onclick=()=>{leggi();SCH.dati.nuova=true;SCH.dati.app=appDaRecord(null);disegna()};
   const m=$('#m-elenco');if(m)m.onclick=()=>{leggi();SCH.dati.nuova=false;SCH.dati.app=null;disegna()}}
 
-let MANCA=[];
+let MANCA=[];const KG_OK=x=>/^\d+([.,]\d+)?$/.test(String(x).trim());
 function controlla(d){const e=[];MANCA=[];const v=(p,l)=>{const x=get(d,p);if(x==null||String(x).trim()===''){e.push(l);MANCA.push(p)}};
-  v('data','data intervento');if(!d.app)e.push('apparecchiatura');else{if(d.nuova)v('app.nome','nome apparecchiatura');
+  v('data','data intervento');if(!d.app){e.push('apparecchiatura');MANCA.push('__app')}else{if(d.nuova)v('app.nome','nome apparecchiatura');
     [['codice_bd','codice univoco'],['matricola','matricola'],['marca','marca'],['carica_kg','carica massima'],['gas','tipo gas'],['categoria','tipo apparecchiatura'],['destinazione','destinazione d\'uso'],['ermetica','ermeticamente sigillata'],['rilevamento','rilevamento perdite'],['data_installazione','data di installazione']].forEach(([k,l])=>v('app.'+k,l));
-    for(const k of ['carica_kg','carica2_kg']){const x=d.app[k];if(x&&x!=='N.D.'&&!/^\d+([.,]\d+)?$/.test(String(x).trim()))e.push('carica: scrivi solo il numero dei kg')}}
+    for(const k of ['carica_kg','carica2_kg']){const x=d.app[k];if(x&&x!=='N.D.'&&!KG_OK(x)){e.push('carica: scrivi solo il numero dei kg');MANCA.push('app.'+k)}}}
   if(!d.tecnici[0]){e.push('tecnico');MANCA.push('tecnici.0')}const iv=d.int,t=iv.tipi;if(!t.length){e.push('tipo di intervento');MANCA.push('__tipi')}
   if(['installazione','manutenzione','riparazione'].some(x=>t.includes(x))){if(t.includes('installazione'))v('int.vendita.si','vendita sì/no');
     for(const [k,l] of [['presenti','F-gas presenti'],['recuperati','F-gas recuperati'],['aggiunti','F-gas aggiunti']]){v(`int.${k}.si`,l+' sì/no');if(iv[k].si==='si'&&k!=='aggiunti'){v(`int.${k}.gas`,l+': gas');v(`int.${k}.kg`,l+': kg')}}
@@ -680,6 +680,7 @@ function controlla(d){const e=[];MANCA=[];const v=(p,l)=>{const x=get(d,p);if(x=
       if(iv.aggiunti.righe.some(r=>r&&['rigenerato','riciclato'].includes(r.origine))){v('int.aggiunti.impianto.nome','impianto di provenienza');v('int.aggiunti.impianto.certificato','certificato impianto')}}}
   if(d.app&&iv.aggiunti&&iv.aggiunti.si==='si'){const ga=String(d.app.gas||'').toUpperCase();for(const r of iv.aggiunti.righe||[]){const g=String(r&&r.gas||'').toUpperCase();
     if(g&&g!=='N.D.'&&ga&&ga!=='N.D.'&&g!==ga&&g!==String(d.app.gas2||'').toUpperCase())e.push(`il gas aggiunto (${r.gas}) è diverso da quello dell'apparecchiatura (${d.app.gas}): se l'avete sostituito, cambia il Tipo gas dell'apparecchiatura`)}}
+  for(const k of ['int.presenti.kg','int.recuperati.kg','int.aggiunti.righe.0.kg','int.aggiunti.righe.1.kg','int.smant.kg']){const x=get(d,k);if(x&&x!=='N.D.'&&!KG_OK(x)){e.push('kg: scrivi solo il numero (es. 2,5)');MANCA.push(k)}}
   if(t.includes('controllo_perdite'))v('int.esito','esito controllo perdite');
   if(t.includes('smantellamento')){v('int.smant.si','smantellamento: F-gas recuperati sì/no');if(iv.smant.si==='si'){v('int.smant.gas','smantellamento: gas');v('int.smant.kg','smantellamento: kg')}v('int.smant.misura','misura adottata')}
   return e}
@@ -689,21 +690,21 @@ async function avvisa(id,d){try{if(d){try{const b=await moduloPdf(d,{titolo:`Mod
 
 /* FIRMA del tecnico certificato: disegnata col dito una volta, salvata sul tecnico (tabella firme).
    Solo i tecnici con il proprio utente. Con l'utente condiviso niente firma: il modulo stampato ha la riga per la firma a mano. */
-let FIRME=null;
-async function firme(){if(FIRME)return FIRME;const {data}=await sb.from('firme').select('tecnico_id,firma');FIRME={};for(const x of data||[])FIRME[x.tecnico_id]=x.firma;return FIRME}
+let FIRME=null;const PNG_OK=x=>typeof x==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(x);
+async function firme(){if(FIRME)return FIRME;const {data}=await sb.from('firme').select('tecnico_id,firma');FIRME={};for(const x of data||[])if(PNG_OK(x.firma))FIRME[x.tecnico_id]=x.firma;return FIRME}
 function padFirma(box){box.innerHTML=`<canvas class="firma-pad"></canvas><div class="riga-b" style="margin-top:6px"><span class="nota">Firma qui con il dito o con il mouse</span><button type="button" class="lnk" id="f-canc">Cancella</button></div>`;
   const c=box.querySelector('canvas'),r=c.getBoundingClientRect(),k=2;c.width=r.width*k;c.height=r.height*k;const g=c.getContext('2d');g.scale(k,k);g.lineWidth=2.4;g.lineCap=g.lineJoin='round';g.strokeStyle='#0d2a6b';
   let giu=false,usato=false,u=null;const pt=e=>{const b=c.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
-  c.onpointerdown=e=>{giu=true;usato=true;u=pt(e);c.setPointerCapture(e.pointerId);e.preventDefault()};
-  c.onpointermove=e=>{if(!giu)return;const q=pt(e);g.beginPath();g.moveTo(...u);g.lineTo(...q);g.stroke();u=q};
-  c.onpointerup=c.onpointercancel=()=>{giu=false};
-  box.querySelector('#f-canc').onclick=()=>{g.clearRect(0,0,c.width,c.height);usato=false};
+  c.onpointerdown=e=>{giu=true;u=pt(e);c.setPointerCapture(e.pointerId);e.preventDefault()};
+  let lung=0;c.onpointermove=e=>{if(!giu)return;const q=pt(e);lung+=Math.hypot(q[0]-u[0],q[1]-u[1]);g.beginPath();g.moveTo(...u);g.lineTo(...q);g.stroke();u=q};
+  c.onpointerup=c.onpointercancel=()=>{giu=false;if(lung>40)usato=true};
+  box.querySelector('#f-canc').onclick=()=>{g.clearRect(0,0,c.width,c.height);usato=false;lung=0};
   return {vuota:()=>!usato,png:()=>{/* ritaglia il tratto e riduce */const w=c.width,h=c.height,px=g.getImageData(0,0,w,h).data;let x0=w,y0=h,x1=0,y1=0;
     for(let y=0;y<h;y+=2)for(let x=0;x<w;x+=2)if(px[(y*w+x)*4+3]>0){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
     const m=12;x0=Math.max(0,x0-m);y0=Math.max(0,y0-m);x1=Math.min(w,x1+m);y1=Math.min(h,y1+m);const sc=Math.min(1,500/(x1-x0),160/(y1-y0));
     const o=document.createElement('canvas');o.width=Math.round((x1-x0)*sc);o.height=Math.round((y1-y0)*sc);o.getContext('2d').drawImage(c,x0,y0,x1-x0,y1-y0,0,0,o.width,o.height);return o.toDataURL('image/png')}}}
 async function mostraFirma(){const box=$('#m-firma');if(!box)return null;
-  if(!ME.tecnico_id){box.innerHTML='';return null}/* utente condiviso: niente firma, il tecnico firma a mano sul modulo stampato */await firme();let pad=null,tec=null;
+  if(!ME.tecnico_id||ME.ruolo!=='tecnico'){box.innerHTML='';return null}/* utente condiviso: niente firma, il tecnico firma a mano sul modulo stampato */await firme();let pad=null,tec=null;
   const tecSel=()=>{const s=document.querySelector('#modulo [data-k="tecnici.0"]');return (s&&s.value)||(ME.tecnico_id?String(ME.tecnico_id):'')};
   const nomeT=id=>{const x=D.tec.find(y=>String(y.id)===String(id));return x?x.cognome+' '+x.nome:''};
   const disegna=()=>{tec=tecSel();pad=null;const f=tec&&FIRME[tec];
@@ -747,18 +748,20 @@ function apriModulo(seg){const admin=ME.ruolo==='admin';
   const msg=t=>{$('#m-msg').textContent=t};
   const okDati=()=>{const d=leggi(),e=controlla(d);for(const x of document.querySelectorAll('#modulo .manca'))x.classList.remove('manca');
     if(!e.length){msg('');return d}
-    for(const k of MANCA){const f=k==='__tipi'?document.querySelector('#modulo [data-tipo]'):document.querySelector(`#modulo [data-k="${k}"],#modulo [data-r="${k}"]`);const c=f&&(f.closest('.field')||f.closest('.card'));if(c)c.classList.add('manca')}
+    for(const k of MANCA){const f=k==='__tipi'?document.querySelector('#modulo [data-tipo]'):k==='__app'?document.querySelector('#m-app'):document.querySelector(`#modulo [data-k="${k}"],#modulo [data-r="${k}"]`);const c=f&&(f.closest('.field')||f.closest('.card'));if(c)c.classList.add('manca')}
     $('#m-msg').innerHTML=`<b>Mancano ${new Set(e).size} dati:</b><ul class="mancano">${[...new Set(e)].map(x=>`<li>${esc(x)}</li>`).join('')}</ul><small>I campi da completare sono segnati in rosso. Se un dato non lo conosci, premi <b>N.D.</b> accanto al campo (non disponibile).</small>`;return null};
   const fine=async t=>{await carica();tabs();vai('schede');if(t)setTimeout(()=>alert(t),50)};
   const b=id=>$(id)||{};
   const opz=()=>({data_bd:$('#o-bd').value,aggiorna_app:$('#o-agg')?$('#o-agg').checked:true,recupero_magazzino:$('#o-rec').checked,nota:$('#o-nota').value});
   const applica=(id,d,o)=>sb.rpc('applica_segnalazione',{p_id:id,p_dati:d,p_opz:o||{}});
   const firmaP=$('#m-firma')?mostraFirma():null;
+  let nuovoId=null;/* se l'invio si interrompe, al nuovo tentativo si riusa la stessa scheda */
   b('#b-invia').onclick=async e=>{const d=okDati();if(!d)return;msg('Invio in corso…');e.target.disabled=true;
-    try{if(firmaP){const fF=await firmaP;if(fF)d.firma=await fF()}
-      let id=seg&&seg.id;
-      if(!id){const r=await sb.from('segnalazioni').insert({tipo:'intervento',stato:'da_registrare',dati:d,autore:ME.id}).select('id').single();if(r.error)throw r.error;id=r.data.id}
-      const r=await applica(id,d);if(r.error)throw r.error;avvisa(id,d);
+    try{let firma=null;if(firmaP){const fF=await firmaP;if(fF)firma=await fF()}delete d.firma;
+      let id=seg&&seg.id||nuovoId;
+      if(!id){const r=await sb.from('segnalazioni').insert({tipo:'intervento',stato:'da_registrare',dati:d,autore:ME.id}).select('id').single();if(r.error)throw r.error;id=nuovoId=r.data.id}
+      const r=await applica(id,d);if(r.error)throw r.error;
+      msg('Preparo il modulo e avviso l\'ufficio…');await Promise.race([avvisa(id,firma?{...d,firma}:d),new Promise(ok=>setTimeout(ok,25000))]);
       fine(seg?'Scheda corretta: il portale è aggiornato.':'Scheda inviata: magazzino, scadenze e storico sono già aggiornati. Puoi correggerla finché non viene convalidata.')}catch(x){e.target.disabled=false;msg(x.message)}};
   b('#b-salva').onclick=async()=>{const d=okDati();if(!d)return;const r=await applica(seg.id,d,opz());if(r.error)return msg(r.error.message);
     await sb.from('segnalazioni').update({nota_admin:$('#o-nota').value||null}).eq('id',seg.id);fine('Modifiche salvate: il portale è aggiornato con le correzioni')};
@@ -799,7 +802,7 @@ async function apriAcquisto(seg){const admin=ME.ruolo==='admin',mia=seg&&seg.aut
   const altro=d.fornitore&&!forn.includes(d.fornitore);
   $('#view').innerHTML=`<button class="btn" id="a-indietro">← Gas</button>
     <h2 class="titolo">${seg?`Acquisto gas n. ${seg.id}`:'Acquisto gas'}</h2>
-    ${seg?`<p class="nota">Inviato da ${esc(nomeUt(seg.autore))} il ${dt(seg.created_at)} · <span class="bdg ${s[0]}">${s[1]}</span>${seg.gestita_il?` · gestito il ${dt(seg.gestita_il)}`:''}</p>`:'<p class="nota">Segnala il gas comprato e, se puoi, fotografa la bolla del fornitore. Il magazzino del portale si aggiorna quando l\'amministratore approva.</p>'}
+    ${seg?`<p class="nota">Inviato da ${esc(nomeUt(seg.autore))} il ${dt(seg.created_at)} · <span class="bdg ${s[0]}">${s[1]}</span>${seg.gestita_il?` · gestito il ${dt(seg.gestita_il)}`:''}</p>`:'<p class="nota">Segnala il gas comprato e, se puoi, fotografa la bolla del fornitore. All\'invio il carico entra subito nel magazzino del portale.</p>'}
     ${seg&&seg.nota_admin?`<div class="card avviso"><b>Nota dell'amministratore:</b> ${esc(seg.nota_admin)}</div>`:''}
     <form id="acq" class="card" ${mod?'':'inert'}>
       <div class="grid2"><div class="field"><label>Data della bolla *</label><input type="date" id="a-data" value="${esc(d.data||'')}"></div>
@@ -826,23 +829,25 @@ async function apriAcquisto(seg){const admin=ME.ruolo==='admin',mia=seg&&seg.aut
       /* acquisto già convalidato o annullato: l'amministratore sostituisce subito la bolla */
       const m=$('#a-bmsg');m.textContent='Caricamento…';try{const f=await riduci(file);if(f.size>10e6)throw new Error('file troppo grande (massimo 10 MB)');
         const path=`segnalazioni/${seg.id}/${Date.now()}-${f.name.replace(/[^\w.\-]+/g,'_')}`;const up=await sb.storage.from('bolle').upload(path,f,{contentType:f.type||'application/octet-stream'});if(up.error)throw up.error;
-        const r=await sb.from('segnalazioni').update({foto:[path]}).eq('id',seg.id);if(r.error)throw r.error;bolla=path;seg.foto=[path];file=null;m.textContent='';dBolla();alert('Bolla sostituita')}catch(x){m.textContent=x.message;file=null}}};
+        const r=await sb.from('segnalazioni').update({foto:[path]}).eq('id',seg.id);if(r.error)throw r.error;
+        for(const m of (seg.effetti&&seg.effetti.mov)||[]){const r2=await sb.from('movimenti_gas').update({bolla:path}).eq('id',m);if(r2.error)throw r2.error}bolla=path;seg.foto=[path];file=null;m.textContent='';dBolla();alert('Bolla sostituita')}catch(x){m.textContent=x.message;file=null}}};
   dBolla();
   $('#a-forn').onchange=()=>{const a=$('#a-forn').value==='__altro';$('#a-forn2').hidden=!a;if(a)$('#a-forn2').focus()};
   if(!mod)return;
   const msg=t=>{$('#a-msg').textContent=t};
   const leggiA=()=>({data:$('#a-data').value,gas:$('#a-gas').value,kg:$('#a-kg').value.trim(),origine:$('#a-orig').value,
     fornitore:$('#a-forn').value==='__altro'?$('#a-forn2').value.trim():$('#a-forn').value,ddt:$('#a-ddt').value.trim(),note:$('#a-note').value.trim()});
-  const ok=x=>{const e=[];if(!x.data)e.push('data');if(!x.gas)e.push('gas');const k=parseFloat(x.kg.replace(',','.'));if(!(k>0))e.push('quantità');if(!x.fornitore)e.push('fornitore');
+  const ok=x=>{const e=[];if(!x.data)e.push('data');if(!x.gas)e.push('gas');if(!KG_OK(x.kg)||!(parseFloat(x.kg.replace(',','.'))>0))e.push('quantità (solo il numero, es. 10,9)');if(!x.fornitore)e.push('fornitore');
 if(e.length){msg('Mancano: '+e.join(', '));return false}msg('');return true};
   const su=async id=>{if(!file)return bolla;const f=await riduci(file);if(f.size>10e6)throw new Error('file troppo grande (massimo 10 MB)');
     const path=`segnalazioni/${id}/${Date.now()}-${f.name.replace(/[^\w.\-]+/g,'_')}`;const up=await sb.storage.from('bolle').upload(path,f,{contentType:f.type||'application/octet-stream'});if(up.error)throw up.error;bolla=path;file=null;return path};
   const fine=async t=>{await carica();tabs();vai('gas');if(t)setTimeout(()=>alert(t),50)};
   const b=id=>$(id)||{};
+  let nuovoId=null;
   b('#a-invia').onclick=async e=>{const x=leggiA();if(!ok(x))return;e.target.disabled=true;msg('Invio in corso…');
-    try{let id=seg&&seg.id;
-      if(!id){const r=await sb.from('segnalazioni').insert({tipo:'acquisto',stato:'da_registrare',dati:x,autore:ME.id}).select('id').single();if(r.error)throw r.error;id=r.data.id}
-      const p=await su(id);const r=await sb.rpc('applica_segnalazione',{p_id:id,p_dati:x,p_opz:{},p_bolla:p});if(r.error)throw r.error;avvisa(id);
+    try{let id=seg&&seg.id||nuovoId;
+      if(!id){const r=await sb.from('segnalazioni').insert({tipo:'acquisto',stato:'da_registrare',dati:x,autore:ME.id}).select('id').single();if(r.error)throw r.error;id=nuovoId=r.data.id}
+      const p=await su(id);const r=await sb.rpc('applica_segnalazione',{p_id:id,p_dati:x,p_opz:{},p_bolla:p});if(r.error)throw r.error;await Promise.race([avvisa(id),new Promise(ok=>setTimeout(ok,15000))]);
       fine(seg?'Acquisto corretto: il magazzino è aggiornato.':`Acquisto inviato: ${x.kg} kg di ${x.gas} già caricati in magazzino.`)}catch(err){e.target.disabled=false;msg(err.message)}};
   b('#a-salva').onclick=async()=>{const x=leggiA();if(!ok(x))return;try{const p=await su(seg.id);const r=await sb.rpc('applica_segnalazione',{p_id:seg.id,p_dati:x,p_opz:{},p_bolla:p});if(r.error)throw r.error;
     await sb.from('segnalazioni').update({nota_admin:$('#a-nadm').value||null}).eq('id',seg.id);fine('Modifiche salvate: il magazzino è aggiornato')}catch(err){msg(err.message)}};
