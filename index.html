@@ -214,7 +214,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-22p';
+const APP_VER='2026-12-22q';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -601,16 +601,17 @@ function gruppoSel(){if(SCH.gruppo)return SCH.gruppo;const ap=SCH.dati.app;if(ap
 /* pezzi del modulo */
 const fld=(l,k,o={})=>{const v=get(SCH.dati,k)??'';const nd=o.nd&&v==='N.D.';
   return `<div class="field${o.cl?' '+o.cl:''}"><label>${l}${o.req?' <i class="req">*</i>':''}</label><div class="ndw">${o.area?`<textarea data-k="${k}" rows="3">${esc(v)}</textarea>`
-  :`<input data-k="${k}" type="${o.type||'text'}" value="${esc(v)}"${o.im?` inputmode="${o.im}"`:''}${o.list?` list="${o.list}"`:''}${o.ph?` placeholder="${esc(o.ph)}"`:''}${nd?' readonly':''}${o.dis?' disabled':''}>`}${o.nd?`<button type="button" class="nd${nd?' on':''}" data-nd="${k}" title="Non disponibile">N.D.</button>`:''}</div></div>`};
+  :o.list?`<select data-k="${k}"${o.dis?' disabled':''}><option value="">Scegli…</option>${[...new Set([...GAS_L(),...(v&&v!=='N.D.'?[v]:[])])].sort().map(g=>`<option${g===v?' selected':''}>${esc(g)}</option>`).join('')}${nd?'<option selected>N.D.</option>':''}</select>`
+  :`<input data-k="${k}" type="${o.type||'text'}" value="${esc(v)}"${o.im?` inputmode="${o.im}"`:''}${o.ph?` placeholder="${esc(o.ph)}"`:''}${nd?' readonly':''}${o.dis?' disabled':''}>`}${o.nd?`<button type="button" class="nd${nd?' on':''}" data-nd="${k}" title="Non disponibile">N.D.</button>`:''}</div></div>`};
 const scelta=(l,k,L,o={})=>{const v=get(SCH.dati,k)??'';
   return `<div class="field"><label>${l}${o.req?' <i class="req">*</i>':''}</label><div class="pills">${L.map(([c,t])=>`<label class="pill"><input type="radio" name="${k}" data-r="${k}" value="${c}"${v===c?' checked':''}${o.rr?' data-rr':''}><span>${t}</span></label>`).join('')}</div></div>`};
 const SN=[['si','Sì'],['no','No']];
-const gasList=()=>{const s=new Set([...D.gas.map(g=>g.gas),...D.app.map(a=>a.gas)].filter(Boolean));return `<datalist id="dl-gas">${[...s].sort().map(g=>`<option value="${esc(g)}">`).join('')}</datalist>`};
+const GAS_L=()=>[...new Set([...D.gas.map(g=>g.gas),...D.app.map(a=>a.gas)].filter(g=>g&&g!=='N.D.'))];
 
 function moduloHTML(){const d=SCH.dati,ap=d.app,iv=d.int,t=iv.tipi,imr=['installazione','manutenzione','riparazione'].some(x=>t.includes(x));
   const admin=ME.ruolo==='admin';
   const a=ap&&ap.id?D.app.find(x=>x.id==ap.id):null;
-  return `${gasList()}
+  return `
   <div class="card">${fld('Data intervento','data',{req:1,type:'date'})}</div>
   <details class="card"><summary><b>Dati cliente</b> <small>${esc(d.cliente.nome)} · ${esc(d.cliente.cf)}</small></summary><div class="grid2">
     ${fld('Codice fiscale','cliente.cf')}${fld('Nome / ragione sociale','cliente.nome')}${fld('Email','cliente.email')}${fld('Referente','cliente.referente')}
@@ -624,7 +625,7 @@ function moduloHTML(){const d=SCH.dati,ap=d.app,iv=d.int,t=iv.tipi,imr=['install
       ${fld('Provincia','app.provincia')}${fld('Comune','app.comune')}${fld('Indirizzo','app.indirizzo')}${fld('Civico','app.civico')}
       ${fld('Carica massima (kg)','app.carica_kg',{req:1,nd:1,im:'decimal'})}${fld('Tipo gas','app.gas',{req:1,nd:1,list:'dl-gas'})}
       ${fld('Seconda carica (kg)','app.carica2_kg',{im:'decimal'})}${fld('Secondo gas','app.gas2',{list:'dl-gas'})}</div>
-      <p class="nota">Se avete sostituito il gas (es. R404A non più utilizzabile) o cambiato la carica, scrivi qui sopra il gas e la carica nuovi.</p>${avvisoCambi(d,false)}
+      <p class="nota">Se avete sostituito il gas (es. R404A non più utilizzabile) o cambiato la carica, indica qui sopra il gas e la carica nuovi.</p>${avvisoCambi(d,false)}
       ${scelta('Tipo apparecchiatura','app.categoria',CAT,{req:1})}${scelta('Destinazione d\'uso','app.destinazione',DEST,{req:1})}
       <div class="grid2">${scelta('Ermeticamente sigillata','app.ermetica',SN,{req:1})}${scelta('Sistema di rilevamento perdite','app.rilevamento',SN,{req:1})}</div>
       ${fld('Data di installazione (se non nota, l\'anno anche approssimativo)','app.data_installazione',{req:1,nd:1,ph:'es. 2015 oppure 12/03/2015'})}`:''}
