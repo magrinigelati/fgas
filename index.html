@@ -216,7 +216,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-22t';
+const APP_VER='2026-12-22u';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -713,7 +713,7 @@ function apriModulo(seg){const admin=ME.ruolo==='admin';
   const okDati=()=>{const d=leggi(),e=controlla(d);for(const x of document.querySelectorAll('#modulo .manca'))x.classList.remove('manca');
     if(!e.length){msg('');return d}
     for(const k of MANCA){const f=k==='__tipi'?document.querySelector('#modulo [data-tipo]'):document.querySelector(`#modulo [data-k="${k}"],#modulo [data-r="${k}"]`);const c=f&&(f.closest('.field')||f.closest('.card'));if(c)c.classList.add('manca')}
-    $('#m-msg').innerHTML=`<b>Mancano ${new Set(e).size} dati:</b><ul class="mancano">${[...new Set(e)].map(x=>`<li>${esc(x)}</li>`).join('')}</ul><small>I campi da completare sono segnati in rosso.</small>`;return null};
+    $('#m-msg').innerHTML=`<b>Mancano ${new Set(e).size} dati:</b><ul class="mancano">${[...new Set(e)].map(x=>`<li>${esc(x)}</li>`).join('')}</ul><small>I campi da completare sono segnati in rosso. Se un dato non lo conosci, premi <b>N.D.</b> accanto al campo (non disponibile).</small>`;return null};
   const fine=async t=>{await carica();tabs();vai('schede');if(t)setTimeout(()=>alert(t),50)};
   const b=id=>$(id)||{};
   const opz=()=>({data_bd:$('#o-bd').value,aggiorna_app:$('#o-agg')?$('#o-agg').checked:true,recupero_magazzino:$('#o-rec').checked,nota:$('#o-nota').value});
