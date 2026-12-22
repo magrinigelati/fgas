@@ -201,7 +201,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-22c';
+const APP_VER='2026-12-22d';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -476,7 +476,26 @@ async function apriFile(bucket,path){const w=window.open('','_blank');const {dat
 /* TECNICI */
 function vTecnici(){
   $('#view').innerHTML=D.tec.map(t=>{const n=gg(t.scadenza);const c=n==null?'n':n<0?'r':n<=60?'o':'g';
-    return `<div class="card"><h3>${esc(t.cognome+' '+t.nome)}</h3><dl class="kv"><dt>Certificato</dt><dd>${esc(t.certificato||'')}</dd><dt>Categoria</dt><dd>${esc(t.categoria||'')}</dd><dt>Ente</dt><dd>${esc(t.ente||'')}</dd><dt>Scadenza</dt><dd><span class="bdg ${c}">${dt(t.scadenza)}</span></dd></dl></div>`}).join('')||'<div class="vuoto">Nessun tecnico</div>'}
+    return `<div class="card"><h3>${esc(t.cognome+' '+t.nome)}</h3><dl class="kv"><dt>Certificato</dt><dd>${esc(t.certificato||'')}</dd><dt>Categoria</dt><dd>${esc(t.categoria||'')}</dd><dt>Ente</dt><dd>${esc(t.ente||'')}</dd><dt>Scadenza</dt><dd><span class="bdg ${c}">${dt(t.scadenza)}</span></dd></dl>
+      <p style="margin:10px 0 0"><button class="btn" data-ti="${t.id}">🔧 Interventi fatti</button></p></div>`}).join('')||'<div class="vuoto">Nessun tecnico</div>';
+  for(const b of document.querySelectorAll('[data-ti]'))b.onclick=()=>intTecnico(+b.dataset.ti)}
+/* interventi registrati di un tecnico, per anno */
+async function intTecnico(id){const t=D.tec.find(x=>x.id===id);if(!t)return;
+  apri(`<div class="hd"><h2>${esc(t.cognome+' '+t.nome)}</h2><button class="chiudi" aria-label="Chiudi">×</button></div><div id="ti-sum" class="nota">Caricamento…</div><div class="chips" id="ti-anni"></div><div id="ti-l" class="list"></div>`);
+  const {data,error}=await sb.from('interventi').select('id,data,tipi,esito_perdite,gas_aggiunto,kg_aggiunto,kg_recuperato,apparecchiatura_id,pdf_bd,pdf_modulo,segnalazione_id,registrato_bd').contains('tecnico_ids',[id]).order('data',{ascending:false});
+  if(!$('#ti-l'))return;if(error){$('#ti-sum').textContent=error.message;return}
+  const L=data||[],anni=[...new Set(L.map(i=>(i.data||'').slice(0,4)))].filter(Boolean);let anno=anni[0]||'';
+  const nome=i=>{const a=D.app.find(x=>x.id===i.apparecchiatura_id);return a?a.targhetta:'Apparecchiatura non trovata'};
+  const dis=()=>{const arr=L.filter(i=>!anno||(i.data||'').startsWith(anno));
+    const cp=arr.filter(i=>(i.tipi||[]).includes('controllo_perdite')).length,rp=arr.filter(i=>(i.tipi||[]).includes('riparazione')).length,kgA=arr.reduce((s,i)=>s+Number(i.kg_aggiunto||0),0);
+    $('#ti-sum').innerHTML=`<b>${arr.length}</b> interventi${anno?' nel '+anno:''} · ${cp} controlli perdite · ${rp} riparazioni${kgA?` · ${num(kgA)} kg di gas aggiunti`:''}`;
+    $('#ti-anni').innerHTML=[...anni.map(a=>`<button data-a="${a}" aria-pressed="${a===anno}">${a}</button>`),`<button data-a="" aria-pressed="${!anno}">Tutti</button>`].join('');
+    $('#ti-l').innerHTML=arr.length?arr.map(i=>`<div class="mov"><span class="d">${dt(i.data)}</span><span class="w"><b>${esc(nome(i))}</b> · ${esc((i.tipi||[]).map(x=>TIPI_N[x]||x).join(', '))}${i.esito_perdite?' · '+(i.esito_perdite==='nessuna'?'nessuna perdita':'perdita rilevata'):''}${i.kg_aggiunto?' · aggiunti '+kg(i.kg_aggiunto)+(i.gas_aggiunto?' '+esc(i.gas_aggiunto):''):''}${i.kg_recuperato?' · recuperati '+kg(i.kg_recuperato):''}
+      <span class="bolla">${i.pdf_bd?`<button class="lnk" data-vd="${esc(i.pdf_bd)}">📄 dichiarazione</button> · `:''}${i.pdf_modulo?`<button class="lnk" data-vd="${esc(i.pdf_modulo)}">📝 modulo</button>`:i.segnalazione_id?`<button class="lnk" data-st="${i.segnalazione_id}">📝 modulo</button>`:i.registrato_bd?`<button class="lnk" data-ric="${i.id}">📝 modulo ricostruito</button>`:''}</span></span></div>`).join(''):'<div class="vuoto">Nessun intervento</div>';
+    for(const b of $('#ti-l').querySelectorAll('[data-vd]'))b.onclick=()=>apriFile('documenti',b.dataset.vd);
+    for(const b of $('#ti-l').querySelectorAll('[data-st]'))b.onclick=()=>stampaModulo(+b.dataset.st);
+    for(const b of $('#ti-l').querySelectorAll('[data-ric]'))b.onclick=()=>stampaRicostruito(+b.dataset.ric)};
+  dis();$('#ti-anni').onclick=e=>{const b=e.target.closest('button');if(!b)return;anno=b.dataset.a;dis()}}
 
 /* UTENTI (solo admin) */
 async function fn(body){const {data:{session}}=await sb.auth.getSession();
