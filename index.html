@@ -201,7 +201,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-22b';
+const APP_VER='2026-12-22c';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -399,7 +399,7 @@ function scriviModulo(w,d,m){
     <div class="r">Apparecchiatura: <b>${v(a.nome)}</b></div><div class="r">CODICE UNIVOCO: <b>${v(a.codice_bd)}</b></div>
     <div class="r">MATRICOLA: <b>${v(a.matricola)}</b> &nbsp; MARCA: <b>${v(a.marca)}</b> &nbsp; N° CIRCUITI: <b>${v(a.n_circuiti)}</b></div>
     <div class="r">PROVINCIA: <b>${v(a.provincia)}</b> &nbsp; COMUNE: <b>${v(a.comune)}</b> &nbsp; INDIRIZZO: <b>${v(a.indirizzo)}</b> &nbsp; CIVICO: <b>${v(a.civico)}</b></div>
-    <div class="r">CARICA MASSIMA DI GAS (KG): <b>${v(a.carica_kg)}</b> &nbsp; TIPO GAS: <b>${v(a.gas)}</b></div>${a.gas2?`<div class="r">CARICA MASSIMA DI GAS (KG): <b>${v(a.carica2_kg)}</b> &nbsp; TIPO GAS: <b>${v(a.gas2)}</b></div>`:''}
+    <div class="r">CARICA MASSIMA DI GAS (KG): <b>${v(a.carica_kg)}</b> &nbsp; TIPO GAS: <b>${v(a.gas)}</b>${m.ricostruito?` <span class="n">(carica e gas attualmente presenti, dati del portale al ${dt(oggiISO())})</span>`:''}</div>${a.gas2?`<div class="r">CARICA MASSIMA DI GAS (KG): <b>${v(a.carica2_kg)}</b> &nbsp; TIPO GAS: <b>${v(a.gas2)}</b></div>`:''}
     <div class="r"><b>TIPO APPARECCHIATURA:</b> ${tipo(CAT)}</div><div class="r"><b>DESTINAZIONE D'USO:</b> ${DEST.map(([k,l])=>`${X(a.destinazione===k)} ${l}`).join(' &nbsp; ')}</div>
     <div class="r">APPARECCHIATURA ERMETICAMENTE SIGILLATA ${sn(a.ermetica)} &nbsp; SISTEMA DI RILEVAMENTO PERDITE ${sn(a.rilevamento)}</div>
     <div class="r">DATA DI INSTALLAZIONE: <b>${v(a.data_installazione)}</b></div>${cambiAp(d).length?`<div class="b" style="border:2px solid #c62828"><b>MODIFICA APPARECCHIATURA:</b> ${cambiAp(d).map(([l,x,y])=>`${l} da <b>${esc(x)}</b> a <b>${esc(y)}</b>`).join(' · ')}</div>`:''}
