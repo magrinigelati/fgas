@@ -220,7 +220,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-23e';
+const APP_VER='2026-12-23f';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -273,7 +273,7 @@ async function carica(){
     sb.from('v_giacenze').select('*'),
     sb.from('tecnici').select('*').order('cognome'),
     sb.from('segnalazioni').select('*').in('tipo',['intervento','acquisto']).order('created_at',{ascending:false}),
-    sb.from('profili').select('id,nome'),
+    sb.from('profili').select('id,nome,tecnico_id'),
     sb.from('v_strumenti').select('*').order('ordine')]);
   D.seg=sg.data||[];D.ut=u.data||[];D.str=st.data||[];
   if(a.error){$('#view').innerHTML=`<div class="vuoto">Errore nel caricamento: ${esc(a.error.message)}</div>`;return}
@@ -425,7 +425,7 @@ function moduloDoc(d,m){
     <div class="r"><b>TIPO APPARECCHIATURA:</b> ${tipo(CAT)}</div><div class="r"><b>DESTINAZIONE D'USO:</b> ${DEST.map(([k,l])=>`${X(a.destinazione===k)} ${l}`).join(' &nbsp; ')}</div>
     <div class="r">APPARECCHIATURA ERMETICAMENTE SIGILLATA ${sn(a.ermetica)} &nbsp; SISTEMA DI RILEVAMENTO PERDITE ${sn(a.rilevamento)}</div>
     <div class="r">DATA DI INSTALLAZIONE: <b>${v(a.data_installazione)}</b></div>${cambiAp(d).length?`<div class="b" style="border:2px solid #c62828"><b>MODIFICA APPARECCHIATURA:</b> ${cambiAp(d).map(([l,x,y])=>`${l} da <b>${esc(x)}</b> a <b>${esc(y)}</b>`).join(' · ')}</div>`:''}
-    <h2>PERSONALE CERTIFICATO INTERVENUTO</h2><div class="r"><b>${esc((d.tecnici||[]).filter(Boolean).map(nt).join(' / ')||'—')}</b></div>
+    <h2>PERSONALE CERTIFICATO INTERVENUTO</h2><div class="r"><b>${esc((d.tecnici||[]).filter(Boolean).map(nt).join(' / ')||'Tecnico Magrini (il tecnico certificato lo indica l\'ufficio)')}</b></div>
     <h2>INTERVENTO</h2>
     <div class="b"><b>${X(t.includes('installazione'))} INSTALLAZIONE / ${X(t.includes('manutenzione'))} MANUTENZIONE / ${X(t.includes('riparazione'))} RIPARAZIONE</b>
       ${t.includes('installazione')?`<div class="r">L'INSTALLATORE HA ANCHE VENDUTO L'APPARECCHIATURA? ${sn((iv.vendita||{}).si)} · DATA FATTURA: <b>${v(dt((iv.vendita||{}).data))}</b> · NUMERO: <b>${v((iv.vendita||{}).numero)}</b></div>`:''}
@@ -515,21 +515,26 @@ function vTecnici(){
   for(const b of document.querySelectorAll('[data-ti]'))b.onclick=()=>intTecnico(+b.dataset.ti)}
 /* interventi registrati di un tecnico, per anno */
 async function intTecnico(id){const t=D.tec.find(x=>x.id===id);if(!t)return;
-  apri(`<div class="hd"><h2>${esc(t.cognome+' '+t.nome)}</h2><button class="chiudi" aria-label="Chiudi">×</button></div><div id="ti-sum" class="nota">Caricamento…</div><div class="chips" id="ti-anni"></div><div id="ti-l" class="list"></div>`);
+  apri(`<div class="hd"><h2>${esc(t.cognome+' '+t.nome)}</h2><button class="chiudi" aria-label="Chiudi">×</button></div><div id="ti-sum" class="nota">Caricamento…</div><div class="chips" id="ti-anni"></div><div class="chips" id="ti-chi"></div><div id="ti-l" class="list"></div>`);
   const {data,error}=await sb.from('interventi').select('id,data,tipi,esito_perdite,gas_aggiunto,kg_aggiunto,kg_recuperato,apparecchiatura_id,pdf_bd,pdf_modulo,segnalazione_id,registrato_bd,convalidato').contains('tecnico_ids',[id]).order('data',{ascending:false});
   if(!$('#ti-l'))return;if(error){$('#ti-sum').textContent=error.message;return}
   const L=data||[],anni=[...new Set(L.map(i=>(i.data||'').slice(0,4)))].filter(Boolean);let anno=anni[0]||'';
   const nome=i=>{const a=D.app.find(x=>x.id===i.apparecchiatura_id);return a?a.targhetta:'Apparecchiatura non trovata'};
-  const dis=()=>{const arr=L.filter(i=>!anno||(i.data||'').startsWith(anno));
+  /* chi ha inviato la scheda: lui col suo account, oppure un altro account (es. Tecnico Magrini) */
+  const altro=i=>{const sg=i.segnalazione_id&&D.seg.find(x=>x.id===i.segnalazione_id);if(!sg)return null;const u=D.ut.find(x=>x.id===sg.autore);return u&&u.tecnico_id===id?null:(u?u.nome:'altro account')};
+  let chi='';const nAltri=L.filter(altro).length;
+  const dis=()=>{const arr=L.filter(i=>(!anno||(i.data||'').startsWith(anno))&&(!chi||(chi==='lui'?!altro(i):!!altro(i))));
+    $('#ti-chi').innerHTML=nAltri?[['','Tutti'],['lui','Fatti da lui'],['altri','Inviati da altri account']].map(([k,l])=>`<button data-c="${k}" aria-pressed="${chi===k}">${l}</button>`).join(''):'';
     const cp=arr.filter(i=>(i.tipi||[]).includes('controllo_perdite')).length,rp=arr.filter(i=>(i.tipi||[]).includes('riparazione')).length,kgA=arr.reduce((s,i)=>s+Number(i.kg_aggiunto||0),0);
     $('#ti-sum').innerHTML=`<b>${arr.length}</b> interventi${anno?' nel '+anno:''} · ${cp} controlli perdite · ${rp} riparazioni${kgA?` · ${num(kgA)} kg di gas aggiunti`:''}`;
     $('#ti-anni').innerHTML=[...anni.map(a=>`<button data-a="${a}" aria-pressed="${a===anno}">${a}</button>`),`<button data-a="" aria-pressed="${!anno}">Tutti</button>`].join('');
-    $('#ti-l').innerHTML=arr.length?arr.map(i=>`<div class="mov"><span class="d">${dt(i.data)}</span><span class="w"><b>${esc(nome(i))}</b> · ${esc((i.tipi||[]).map(x=>TIPI_N[x]||x).join(', '))}${i.esito_perdite?' · '+(i.esito_perdite==='nessuna'?'nessuna perdita':'perdita rilevata'):''}${i.kg_aggiunto?' · aggiunti '+kg(i.kg_aggiunto)+(i.gas_aggiunto?' '+esc(i.gas_aggiunto):''):''}${i.kg_recuperato?' · recuperati '+kg(i.kg_recuperato):''}${i.convalidato===false?' <span class="bdg o">da convalidare</span>':''}
+    $('#ti-l').innerHTML=arr.length?arr.map(i=>`<div class="mov"><span class="d">${dt(i.data)}</span><span class="w"><b>${esc(nome(i))}</b>${altro(i)?` <span class="bdg o">inviata da ${esc(altro(i))}</span>`:''} · ${esc((i.tipi||[]).map(x=>TIPI_N[x]||x).join(', '))}${i.esito_perdite?' · '+(i.esito_perdite==='nessuna'?'nessuna perdita':'perdita rilevata'):''}${i.kg_aggiunto?' · aggiunti '+kg(i.kg_aggiunto)+(i.gas_aggiunto?' '+esc(i.gas_aggiunto):''):''}${i.kg_recuperato?' · recuperati '+kg(i.kg_recuperato):''}${i.convalidato===false?' <span class="bdg o">da convalidare</span>':''}
       <span class="bolla">${i.pdf_bd?`<button class="lnk" data-vd="${esc(i.pdf_bd)}">📄 dichiarazione</button> · `:''}${i.pdf_modulo?`<button class="lnk" data-vd="${esc(i.pdf_modulo)}">📝 modulo</button>`:i.segnalazione_id&&D.seg.some(x=>x.id===i.segnalazione_id)?`<button class="lnk" data-st="${i.segnalazione_id}">📝 modulo</button>`:i.registrato_bd?`<button class="lnk" data-ric="${i.id}">📝 modulo ricostruito</button>`:''}</span></span></div>`).join(''):'<div class="vuoto">Nessun intervento</div>';
     for(const b of $('#ti-l').querySelectorAll('[data-vd]'))b.onclick=()=>apriFile('documenti',b.dataset.vd);
     for(const b of $('#ti-l').querySelectorAll('[data-st]'))b.onclick=()=>stampaModulo(+b.dataset.st);
     for(const b of $('#ti-l').querySelectorAll('[data-ric]'))b.onclick=()=>stampaRicostruito(+b.dataset.ric)};
-  dis();$('#ti-anni').onclick=e=>{const b=e.target.closest('button');if(!b)return;anno=b.dataset.a;dis()}}
+  dis();$('#ti-anni').onclick=e=>{const b=e.target.closest('button');if(!b)return;anno=b.dataset.a;dis()};
+  $('#ti-chi').onclick=e=>{const b=e.target.closest('button');if(!b)return;chi=b.dataset.c;dis()}}
 
 /* UTENTI (solo admin) */
 async function fn(body){const {data:{session}}=await sb.auth.getSession();
@@ -571,6 +576,8 @@ const ST_SCH={da_registrare:['o','da convalidare'],rimandata:['r','rimandata al 
 const lab=(L,k)=>(L.find(x=>x[0]===k)||[,k||''])[1];
 const nomeTec=id=>{const t=D.tec.find(x=>x.id==id);return t?t.cognome+' '+t.nome:''};
 const nomeUt=id=>(D.ut.find(u=>u.id===id)||{}).nome||'';
+/* account condiviso (Tecnico Magrini): non sceglie il tecnico certificato, lo fa l'ufficio */
+const CONDIVISO=()=>ME&&ME.ruolo!=='admin'&&!ME.tecnico_id;
 const isoLoc=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
 const piu30=d=>{const x=new Date(d+'T00:00:00');x.setDate(x.getDate()+30);return isoLoc(x)};
 const piuMese=d=>{const x=new Date(d+'T00:00:00');x.setMonth(x.getMonth()+1);return isoLoc(x)};
@@ -639,7 +646,7 @@ function moduloHTML(){const d=SCH.dati,ap=d.app,iv=d.int,t=iv.tipi,imr=['install
       <div class="grid2">${scelta('Ermeticamente sigillata','app.ermetica',SN,{req:1})}${scelta('Sistema di rilevamento perdite','app.rilevamento',SN,{req:1})}</div>
       ${fld('Data di installazione (se non nota, l\'anno anche approssimativo)','app.data_installazione',{req:1,nd:1,ph:'es. 2015 oppure 12/03/2015'})}`:''}
   </div>
-  <div class="card"><h3>Personale certificato</h3><div class="grid2">${[0,1].map(i=>`<div class="field"><label>${i?'Secondo tecnico':(!ME.tecnico_id&&ME.ruolo!=='admin'?'A nome di quale tecnico certificato':'Tecnico')}${i?'':' <i class="req">*</i>'}</label><select data-k="tecnici.${i}"${!admin&&i===0&&ME.tecnico_id?' disabled':''}><option value="">${i?'nessuno':'scegli'}</option>${D.tec.map(x=>`<option value="${x.id}"${String(d.tecnici[i]||'')===String(x.id)?' selected':''}>${esc(x.cognome+' '+x.nome)} · ${esc(x.codice_fiscale||'')}</option>`).join('')}</select></div>`).join('')}</div></div>
+  <div class="card"><h3>Personale certificato</h3>${CONDIVISO()?`<p class="nota" style="margin:0"><b>${esc(ME.nome)}</b>. Il tecnico certificato da indicare nella dichiarazione lo sceglie l'ufficio quando registra l'intervento.</p>`:`<div class="grid2">${[0,1].map(i=>`<div class="field"><label>${i?'Secondo tecnico':(!ME.tecnico_id&&ME.ruolo!=='admin'?'A nome di quale tecnico certificato':'Tecnico')}${i?'':' <i class="req">*</i>'}</label><select data-k="tecnici.${i}"${!admin&&i===0&&ME.tecnico_id?' disabled':''}><option value="">${i?'nessuno':'scegli'}</option>${D.tec.map(x=>`<option value="${x.id}"${String(d.tecnici[i]||'')===String(x.id)?' selected':''}>${esc(x.cognome+' '+x.nome)} · ${esc(x.codice_fiscale||'')}</option>`).join('')}</select></div>`).join('')}</div>`}</div>
   <div class="card"><h3>Intervento <i class="req">*</i></h3>${(()=>{const pill=(c,cl='')=>`<label class="pill${cl}"><input type="checkbox" data-tipo="${c}"${t.includes(c)?' checked':''}><span>${lab(TIPI,c)}</span></label>`;
      return `<div class="pills big">${['controllo_perdite','riparazione'].map(c=>pill(c)).join('')}</div><div class="pills altri"><span class="nota">Altri:</span>${['manutenzione','installazione','smantellamento'].map(c=>pill(c,' small')).join('')}</div>`})()}
    ${imr?`<div class="box"><h4>${TIPI.filter(x=>t.includes(x[0])&&x[0]!=='controllo_perdite'&&x[0]!=='smantellamento').map(x=>x[1]).join(' / ')}</h4>
@@ -677,7 +684,7 @@ function controlla(d){const e=[];MANCA=[];const v=(p,l)=>{const x=get(d,p);if(x=
   v('data','data intervento');if(!d.app){e.push('apparecchiatura');MANCA.push('__app')}else{if(d.nuova)v('app.nome','nome apparecchiatura');
     [['codice_bd','codice univoco'],['matricola','matricola'],['marca','marca'],['carica_kg','carica massima'],['gas','tipo gas'],['categoria','tipo apparecchiatura'],['destinazione','destinazione d\'uso'],['ermetica','ermeticamente sigillata'],['rilevamento','rilevamento perdite'],['data_installazione','data di installazione']].forEach(([k,l])=>v('app.'+k,l));
     for(const k of ['carica_kg','carica2_kg']){const x=d.app[k];if(x&&x!=='N.D.'&&!KG_OK(x)){e.push('carica: scrivi solo il numero dei kg');MANCA.push('app.'+k)}}}
-  if(!d.tecnici[0]){e.push('tecnico');MANCA.push('tecnici.0')}const iv=d.int,t=iv.tipi;if(!t.length){e.push('tipo di intervento');MANCA.push('__tipi')}
+  if(!d.tecnici[0]&&!CONDIVISO()){e.push('tecnico');MANCA.push('tecnici.0')}const iv=d.int,t=iv.tipi;if(!t.length){e.push('tipo di intervento');MANCA.push('__tipi')}
   if(['installazione','manutenzione','riparazione'].some(x=>t.includes(x))){if(t.includes('installazione'))v('int.vendita.si','vendita sì/no');
     for(const [k,l] of [['presenti','F-gas presenti'],['recuperati','F-gas recuperati'],['aggiunti','F-gas aggiunti']]){v(`int.${k}.si`,l+' sì/no');if(iv[k].si==='si'&&k!=='aggiunti'){v(`int.${k}.gas`,l+': gas');v(`int.${k}.kg`,l+': kg')}}
     if(iv.aggiunti.si==='si'){v('int.aggiunti.provenienza','provenienza gas aggiunto');v('int.aggiunti.righe.0.gas','gas aggiunto');v('int.aggiunti.righe.0.kg','kg aggiunti');v('int.aggiunti.righe.0.origine','origine gas aggiunto');
@@ -784,6 +791,7 @@ function rigaScheda(x){const d=x.dati||{},s=ST_SCH[x.stato]||['n',x.stato];
   let b=`<span class="bdg ${s[0]}">${s[1]}</span>`;
   if(['da_registrare','rimandata'].includes(x.stato)&&d.data&&ME.ruolo==='admin'){const n=gg(piu30(d.data));const c=n<0?'r':n<=7?'o':'g';b=`<span class="bdg ${c}">${n<0?`BD scaduta da ${-n} gg`:`BD entro ${dt(piu30(d.data))}`}</span>`}
   if(cambiAp(d).length)b=`<span class="bdg r">cambio gas/carica</span>`+b;
+  if(ME.ruolo==='admin'&&['da_registrare','rimandata'].includes(x.stato)&&!(d.tecnici||[])[0])b=`<span class="bdg o">scegli il tecnico</span>`+b;
   return `<button class="row" data-s="${x.id}"><span class="dot ${s[0]}"></span><span class="t"><b>${esc(d.app?d.app.nome||d.app.marca||'Apparecchiatura nuova':'—')}</b><small>${dt(d.data)} · ${esc((d.int&&d.int.tipi||[]).map(t=>lab(TIPI,t)).join(', '))} · ${esc(nomeTec((d.tecnici||[])[0])||nomeUt(x.autore))}</small></span>${b}</button>`}
 function vSchede(){const admin=ME.ruolo==='admin',L=D.seg;
   const grp=(tit,arr,v)=>`<div class="sez">${tit}</div>${arr.length?`<div class="list">${arr.map(rigaScheda).join('')}</div>`:`<div class="vuoto">${v}</div>`}`;
