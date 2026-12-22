@@ -705,16 +705,19 @@ function padFirma(box){box.innerHTML=`<canvas class="firma-pad"></canvas><div cl
 async function mostraFirma(){const box=$('#m-firma');if(!box)return null;await firme();let pad=null,tec=null;
   const tecSel=()=>{const s=document.querySelector('#modulo [data-k="tecnici.0"]');return (s&&s.value)||(ME.tecnico_id?String(ME.tecnico_id):'')};
   const nomeT=id=>{const x=D.tec.find(y=>String(y.id)===String(id));return x?x.cognome+' '+x.nome:''};
-  const disegna=()=>{tec=tecSel();pad=null;const f=tec&&FIRME[tec];
+  const condiviso=!ME.tecnico_id;/* utente condiviso: si firma ogni volta, la firma non si salva e non si riusa */
+  const disegna=()=>{tec=tecSel();pad=null;const f=!condiviso&&tec&&FIRME[tec];
     if(!tec){box.innerHTML='<p class="nota">Scegli il tecnico certificato: qui comparirà la sua firma.</p>';return}
     if(f){box.innerHTML=`<div class="field"><label>Firma di ${esc(nomeT(tec))}</label><div class="firma-vista"><img src="${f}" alt="firma"><button type="button" class="lnk" id="f-rifai">Rifai la firma</button></div></div>`;
       $('#f-rifai').onclick=()=>{box.innerHTML=`<div class="field"><label>Nuova firma di ${esc(nomeT(tec))}</label><div id="f-pad"></div></div>`;pad=padFirma($('#f-pad'))}}
-    else{box.innerHTML=`<div class="field"><label>Firma di ${esc(nomeT(tec))} <i class="req">*</i></label><div id="f-pad"></div><p class="nota">Si firma una volta sola: resta salvata e va sul modulo di ogni scheda di ${esc(nomeT(tec))}.</p></div>`;pad=padFirma($('#f-pad'))}};
+    else{box.innerHTML=`<div class="field"><label>Firma di ${esc(nomeT(tec))} <i class="req">*</i></label><div id="f-pad"></div><p class="nota">${condiviso?`Firma ${esc(nomeT(tec))} di persona, a ogni scheda.`:'Firmi una volta sola: resta salvata e va sul modulo di ogni tua scheda.'}</p></div>`;pad=padFirma($('#f-pad'))}};
   disegna();
   $('#modulo').addEventListener('change',e=>{if(e.target.dataset.k==='tecnici.0'&&e.target.value!==tec)disegna()});
   return async()=>{if(!tec)tec=tecSel();if(!tec)return null;
+    const manca=()=>new Error('Manca la firma del tecnico: firma nel riquadro sopra il pulsante');
+    if(condiviso){if(!pad||pad.vuota())throw manca();return {img:pad.png(),nome:nomeT(tec),tecnico_id:+tec,il:new Date().toISOString(),di_persona:true}}
     if(pad&&!pad.vuota()){const png=pad.png();const {error}=await sb.rpc('salva_firma',{p_tecnico:+tec,p_firma:png});if(error)throw error;FIRME[tec]=png}
-    if(!FIRME[tec])throw new Error('Manca la firma del tecnico: firma nel riquadro sopra il pulsante');
+    if(!FIRME[tec])throw manca();
     return {img:FIRME[tec],nome:nomeT(tec),tecnico_id:+tec,il:new Date().toISOString()}}}
 function apriModulo(seg){const admin=ME.ruolo==='admin';
   SCH={seg:seg||null,dati:seg?structuredClone(seg.dati):schedaVuota()};
