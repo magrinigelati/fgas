@@ -214,7 +214,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-22n';
+const APP_VER='2026-12-22o';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -393,16 +393,18 @@ async function stampaRicostruito(intId){const w=window.open('','_blank');
       smant:{si:(i.tipi||[]).includes('smantellamento')?sn(i.kg_recuperato>0):'',gas:'',kg:'',misura:i.misura_smantellamento||''}}};
   scriviModulo(w,d,{titolo:`Modulo ricostruito ${dt(i.data)}`,riga:bd?`Banca Dati: intervento ${esc(bd[1])} · ${esc(bd[2])}`:'',ricostruito:true,
     piede:`MODULO RICOSTRUITO dal portale F-gas Magrini il ${dt(oggiISO())} con i dati registrati in Banca Dati: non è il modulo compilato dal tecnico. Il documento ufficiale è la dichiarazione della Banca Dati. I dati dell'apparecchiatura sono quelli attuali del portale.`})}
-function scriviModulo(w,d,m){
+function scriviModulo(w,d,m){const x=moduloDoc(d,m);
+  const html=`<!doctype html><html lang="it"><head><meta charset="utf-8"><title>${m.titolo}</title><style>${x.css}@media print{.np{display:none}}</style></head><body>
+    <p class="np"><button onclick="print()">Stampa o salva in PDF</button></p>${x.corpo}</body></html>`;
+  if(w){w.document.open();w.document.write(html);w.document.close()}else alert('Consenti le finestre popup per vedere il modulo')}
+const MOD_CSS=`body{font:12px/1.45 Arial,sans-serif;color:#111;margin:18mm 14mm}h1{font-size:16px;text-align:center;margin:0 0 10px}h2{font-size:12px;text-align:center;text-decoration:underline;margin:12px 0 4px}
+    .r{margin:3px 0}.b{border:1px solid #333;padding:6px 8px;margin:8px 0}b{font-weight:700}.n{color:#555;font-size:11px}`;
+function moduloDoc(d,m){
   const c=d.cliente||{},a=d.app||{},iv=d.int||{},t=iv.tipi||[];const X=b=>b?'☒':'☐';const v=x=>esc(x==null||x===''?'—':x);
   const nt=id=>{const x=D.tec.find(y=>String(y.id)===String(id));return x?`${x.cognome} ${x.nome} · ${x.codice_fiscale||''}`:''};
   const sn=x=>`${X(x==='si')} SÌ ${X(x==='no')} NO`;const ag=iv.aggiunti||{},rg=(ag.righe||[]).filter(r=>r&&r.gas);
   const tipo=L=>L.map(([k,l])=>`${X(a.categoria===k)} ${l}`).join(' &nbsp; ');
-  const html=`<!doctype html><html lang="it"><head><meta charset="utf-8"><title>${m.titolo}</title><style>
-    body{font:12px/1.45 Arial,sans-serif;color:#111;margin:18mm 14mm}h1{font-size:16px;text-align:center;margin:0 0 10px}h2{font-size:12px;text-align:center;text-decoration:underline;margin:12px 0 4px}
-    .r{margin:3px 0}.b{border:1px solid #333;padding:6px 8px;margin:8px 0}b{font-weight:700}.n{color:#555;font-size:11px}@media print{.np{display:none}}</style></head><body>
-    <p class="np"><button onclick="print()">Stampa o salva in PDF</button></p>
-    ${m.ricostruito?'<div class="b" style="border:2px solid #b26a00;text-align:center"><b>MODULO RICOSTRUITO DAI DATI DELLA BANCA DATI</b> · non compilato dal tecnico</div>':''}
+  const corpo=`${m.ricostruito?'<div class="b" style="border:2px solid #b26a00;text-align:center"><b>MODULO RICOSTRUITO DAI DATI DELLA BANCA DATI</b> · non compilato dal tecnico</div>':''}
     <h1>BANCA DATI FGAS INSERIMENTO INTERVENTO</h1>
     <div class="r">DATA INTERVENTO: <b>${dt(d.data)}</b> <span class="n">${m.riga?'· '+m.riga:''}</span></div>
     <h2>DATI CLIENTE (PROPRIETARIO DELL'APPARECCHIATURA)</h2>
@@ -429,8 +431,14 @@ function scriviModulo(w,d,m){
     <div class="b"><b>${X(t.includes('smantellamento'))} SMANTELLAMENTO</b><div class="r">FGAS RECUPERATI ${sn((iv.smant||{}).si)} · gas: <b>${v((iv.smant||{}).gas)}</b> quantità (kg): <b>${v((iv.smant||{}).kg)}</b></div>
       <div class="r">MISURA ADOTTATA: ${MISURE.map(([k,l])=>`${X((iv.smant||{}).misura===k)} ${l.toLowerCase()}`).join(' &nbsp; ')}</div></div>
     <div class="r">OSSERVAZIONI: <b>${v(d.osservazioni)}</b></div>
-    <p class="n">${m.piede}</p></body></html>`;
-  if(w){w.document.open();w.document.write(html);w.document.close()}else alert('Consenti le finestre popup per vedere il modulo')}
+    <p class="n">${m.piede}</p>`;
+  return {css:MOD_CSS,corpo}}
+/* PDF del modulo da allegare alla mail: libreria caricata solo quando serve */
+let _h2p=null;const h2p=()=>_h2p||(_h2p=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js';s.onload=()=>ok(window.html2pdf);s.onerror=ko;document.head.appendChild(s)}));
+async function moduloPdf(d,m){const lib=await h2p();const x=moduloDoc(d,m);
+  const css=x.css.replace('body{','.modpdf{').replace(/margin:18mm 14mm/,'margin:0;width:182mm;background:#fff').replace(/(^|\})\s*(h1|h2|\.r|\.b|b|\.n)\{/g,(q,a,t)=>`${a}.modpdf ${t}{`);
+  const el=document.createElement('div');el.innerHTML=`<style>${css}</style><div class="modpdf">${x.corpo}</div>`;
+  return lib().set({margin:[14,14,14,14],filename:'modulo.pdf',image:{type:'jpeg',quality:0.92},html2canvas:{scale:2,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy']}}).from(el).outputPdf('blob')}
 
 /* importazione una tantum dei PDF della Banca Dati (zip) */
 async function importaBD(file,log){
@@ -670,7 +678,8 @@ function controlla(d){const e=[],v=(p,l)=>{const x=get(d,p);if(x==null||String(x
   if(JSON.stringify(d).includes('"N.D."')&&!String(d.osservazioni||'').trim())e.push('osservazioni (hai messo N.D.: scrivi il motivo)');
   return e}
 
-async function avvisa(id){try{const {data:{session}}=await sb.auth.getSession();await fetch(SB_URL+'/functions/v1/avviso-scheda',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({id})})}catch(e){}}
+async function avvisa(id,d){try{if(d){try{const b=await moduloPdf(d,{titolo:`Modulo intervento n. ${id}`,riga:`scheda portale n. ${id}`,piede:`Compilato dal portale F-gas Magrini da ${esc(nomeUt(ME.id))} il ${dt(oggiISO())}.`});
+    await sb.storage.from('bolle').upload(`segnalazioni/${id}/modulo-${Date.now()}.pdf`,b,{contentType:'application/pdf'})}catch(e){console.warn('modulo pdf',e)}}const {data:{session}}=await sb.auth.getSession();await fetch(SB_URL+'/functions/v1/avviso-scheda',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({id})})}catch(e){}}
 
 function apriModulo(seg){const admin=ME.ruolo==='admin';
   SCH={seg:seg||null,dati:seg?structuredClone(seg.dati):schedaVuota()};
@@ -706,7 +715,7 @@ function apriModulo(seg){const admin=ME.ruolo==='admin';
   b('#b-invia').onclick=async e=>{const d=okDati();if(!d)return;msg('Invio in corso…');e.target.disabled=true;
     try{let id=seg&&seg.id;
       if(!id){const r=await sb.from('segnalazioni').insert({tipo:'intervento',stato:'da_registrare',dati:d,autore:ME.id}).select('id').single();if(r.error)throw r.error;id=r.data.id}
-      const r=await applica(id,d);if(r.error)throw r.error;avvisa(id);
+      const r=await applica(id,d);if(r.error)throw r.error;avvisa(id,d);
       fine(seg?'Scheda corretta: il portale è aggiornato.':'Scheda inviata: magazzino, scadenze e storico sono già aggiornati. Puoi correggerla finché non viene convalidata.')}catch(x){e.target.disabled=false;msg(x.message)}};
   b('#b-salva').onclick=async()=>{const d=okDati();if(!d)return;const r=await applica(seg.id,d,opz());if(r.error)return msg(r.error.message);
     await sb.from('segnalazioni').update({nota_admin:$('#o-nota').value||null}).eq('id',seg.id);fine('Modifiche salvate: il portale è aggiornato con le correzioni')};
@@ -745,7 +754,7 @@ async function apriAcquisto(seg){const admin=ME.ruolo==='admin',mia=seg&&seg.aut
   const altro=d.fornitore&&!forn.includes(d.fornitore);
   $('#view').innerHTML=`<button class="btn" id="a-indietro">← Gas</button>
     <h2 class="titolo">${seg?`Acquisto gas n. ${seg.id}`:'Acquisto gas'}</h2>
-    ${seg?`<p class="nota">Inviato da ${esc(nomeUt(seg.autore))} il ${dt(seg.created_at)} · <span class="bdg ${s[0]}">${s[1]}</span>${seg.gestita_il?` · gestito il ${dt(seg.gestita_il)}`:''}</p>`:'<p class="nota">Segnala il gas comprato e fotografa la bolla del fornitore. Il magazzino del portale si aggiorna quando l\'amministratore approva.</p>'}
+    ${seg?`<p class="nota">Inviato da ${esc(nomeUt(seg.autore))} il ${dt(seg.created_at)} · <span class="bdg ${s[0]}">${s[1]}</span>${seg.gestita_il?` · gestito il ${dt(seg.gestita_il)}`:''}</p>`:'<p class="nota">Segnala il gas comprato e, se puoi, fotografa la bolla del fornitore. Il magazzino del portale si aggiorna quando l\'amministratore approva.</p>'}
     ${seg&&seg.nota_admin?`<div class="card avviso"><b>Nota dell'amministratore:</b> ${esc(seg.nota_admin)}</div>`:''}
     <form id="acq" class="card" ${mod?'':'inert'}>
       <div class="grid2"><div class="field"><label>Data della bolla *</label><input type="date" id="a-data" value="${esc(d.data||'')}"></div>
@@ -755,9 +764,9 @@ async function apriAcquisto(seg){const admin=ME.ruolo==='admin',mia=seg&&seg.aut
       <div class="grid2"><div class="field"><label>Fornitore *</label><select id="a-forn"><option value="">Scegli…</option>${forn.map(f=>`<option ${f===d.fornitore?'selected':''}>${esc(f)}</option>`).join('')}<option value="__altro" ${altro?'selected':''}>Altro fornitore…</option></select>
         <input id="a-forn2" placeholder="Nome del fornitore" value="${altro?esc(d.fornitore):''}" ${altro?'':'hidden'} style="margin-top:6px"></div>
       <div class="field"><label>Numero bolla (DDT)</label><input id="a-ddt" value="${esc(d.ddt||'')}"></div></div>
-      <div class="field"><label>Foto della bolla${admin?'':' *'}</label><div id="a-bolla"></div></div>
+      ${mod?'<div class="field"><label>Foto della bolla</label><div id="a-bolla"></div></div>':''}
       <div class="field"><label>Note</label><input id="a-note" value="${esc(d.note||'')}"></div>
-    </form>
+    </form>${mod?'':'<div class="card"><div class="field"><label>Foto della bolla</label><div id="a-bolla"></div></div><div class="msg err" id="a-bmsg"></div></div>'}
     ${mod?`<div class="card azioni">${admin&&seg?`<h3>Convalida</h3><p class="nota">Il carico è già nel magazzino ${esc(d.gas||'')}. Controlla i dati con la bolla: se correggi e salvi, il magazzino si aggiorna. Convalidando resta così.</p>
       <div class="field"><label>Nota (facoltativa)</label><input id="a-nadm" value="${esc(seg.nota_admin||'')}"></div>
       <button class="btn main" id="a-approva">✔ Convalida</button>
@@ -766,8 +775,12 @@ async function apriAcquisto(seg){const admin=ME.ruolo==='admin',mia=seg&&seg.aut
       <div class="msg err" id="a-msg"></div></div>`:''}
     ${seg&&seg.stato==='convalidata'?'<p class="nota">Convalidato: il carico è nel magazzino, sezione Gas.</p>':!seg?'<p class="nota">All\'invio il carico entra subito nel magazzino. Puoi correggerlo finché l\'amministratore non lo convalida.</p>':''}`;
   scrollTo(0,0);$('#a-indietro').onclick=()=>vai('gas');
-  const dBolla=()=>{$('#a-bolla').innerHTML=`${bolla?`<button type="button" class="btn" id="a-vedi">📄 Vedi bolla</button> `:''}${file?`<span class="nota">Nuovo file: ${esc(file.name)}</span> `:''}${mod?`<label class="btn">${bolla||file?'📷 Cambia foto':'📷 Fotografa o allega la bolla'}<input type="file" id="a-file" hidden accept="image/*,application/pdf"></label>`:''}${!bolla&&!file&&!mod?'<span class="nota">Nessuna bolla</span>':''}`;
-    if($('#a-vedi'))$('#a-vedi').onclick=()=>apriFile('bolle',bolla);if($('#a-file'))$('#a-file').onchange=e=>{file=e.target.files[0]||null;dBolla()}};
+  const dBolla=()=>{$('#a-bolla').innerHTML=`${bolla?`<button type="button" class="btn" id="a-vedi">📄 Vedi bolla</button> `:''}${file?`<span class="nota">Nuovo file: ${esc(file.name)}</span> `:''}${mod||(admin&&seg)?`<label class="btn">${bolla||file?(mod?'📷 Cambia foto':'📷 Sostituisci con una scansione migliore'):'📷 Fotografa o allega la bolla'}<input type="file" id="a-file" hidden accept="image/*,application/pdf"></label>`:''}${!bolla&&!file&&!mod&&!admin?'<span class="nota">Nessuna bolla</span>':''}`;
+    if($('#a-vedi'))$('#a-vedi').onclick=()=>apriFile('bolle',bolla);if($('#a-file'))$('#a-file').onchange=async e=>{file=e.target.files[0]||null;if(mod||!file)return dBolla();
+      /* acquisto già convalidato o annullato: l'amministratore sostituisce subito la bolla */
+      const m=$('#a-bmsg');m.textContent='Caricamento…';try{const f=await riduci(file);if(f.size>10e6)throw new Error('file troppo grande (massimo 10 MB)');
+        const path=`segnalazioni/${seg.id}/${Date.now()}-${f.name.replace(/[^\w.\-]+/g,'_')}`;const up=await sb.storage.from('bolle').upload(path,f,{contentType:f.type||'application/octet-stream'});if(up.error)throw up.error;
+        const r=await sb.from('segnalazioni').update({foto:[path]}).eq('id',seg.id);if(r.error)throw r.error;bolla=path;seg.foto=[path];file=null;m.textContent='';dBolla();alert('Bolla sostituita')}catch(x){m.textContent=x.message;file=null}}};
   dBolla();
   $('#a-forn').onchange=()=>{const a=$('#a-forn').value==='__altro';$('#a-forn2').hidden=!a;if(a)$('#a-forn2').focus()};
   if(!mod)return;
@@ -775,7 +788,7 @@ async function apriAcquisto(seg){const admin=ME.ruolo==='admin',mia=seg&&seg.aut
   const leggiA=()=>({data:$('#a-data').value,gas:$('#a-gas').value,kg:$('#a-kg').value.trim(),origine:$('#a-orig').value,
     fornitore:$('#a-forn').value==='__altro'?$('#a-forn2').value.trim():$('#a-forn').value,ddt:$('#a-ddt').value.trim(),note:$('#a-note').value.trim()});
   const ok=x=>{const e=[];if(!x.data)e.push('data');if(!x.gas)e.push('gas');const k=parseFloat(x.kg.replace(',','.'));if(!(k>0))e.push('quantità');if(!x.fornitore)e.push('fornitore');
-    if(!admin&&!bolla&&!file)e.push('foto della bolla');if(e.length){msg('Mancano: '+e.join(', '));return false}msg('');return true};
+if(e.length){msg('Mancano: '+e.join(', '));return false}msg('');return true};
   const su=async id=>{if(!file)return bolla;const f=await riduci(file);if(f.size>10e6)throw new Error('file troppo grande (massimo 10 MB)');
     const path=`segnalazioni/${id}/${Date.now()}-${f.name.replace(/[^\w.\-]+/g,'_')}`;const up=await sb.storage.from('bolle').upload(path,f,{contentType:f.type||'application/octet-stream'});if(up.error)throw up.error;bolla=path;file=null;return path};
   const fine=async t=>{await carica();tabs();vai('gas');if(t)setTimeout(()=>alert(t),50)};
