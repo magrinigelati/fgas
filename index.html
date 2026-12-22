@@ -220,7 +220,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-23b';
+const APP_VER='2026-12-23c';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -330,7 +330,7 @@ function vScadenze(){
 /* APPARECCHIATURE */
 function vApp(){
   $('#view').innerHTML=`<div class="cerca"><input id="q" type="search" placeholder="Cerca per nome, targa, matricola, codice Banca Dati, gas…" value="${esc(F.q)}"></div>
-  <div class="chips" id="fil">${[['controllo','Soggette a controllo'],['tutte','Tutte'],['storico','Storico vetrine']].map(([k,l])=>`<button data-f="${k}" aria-pressed="${F.tipo===k}">${l}</button>`).join('')}</div>
+  <div class="chips" id="fil">${[['controllo','Soggette a controllo'],['tutte','Tutte'],['storico','Storico banchi']].map(([k,l])=>`<button data-f="${k}" aria-pressed="${F.tipo===k}">${l}</button>`).join('')}</div>
   ${selOrd()}<div id="res"></div>`;
   const disegna=()=>{const q=F.q.toLowerCase().replace(/\s+/g,'');
     let arr=D.app.filter(a=>{
