@@ -214,7 +214,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-22o';
+const APP_VER='2026-12-22p';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -286,7 +286,7 @@ function stato(a){
 function tabs(){
   const nScad=D.app.filter(a=>a.proprietario==='magrini'&&['r','o'].includes(stato(a).c)).length;
   const nSch=D.seg.filter(x=>ME.ruolo==='admin'?x.stato==='da_registrare':x.autore===ME.id&&x.stato==='rimandata').length;
-  const T=[['scadenze','Scadenze',nScad],...(SCHEDE_ON?[['schede','Schede',nSch]]:[]),['app','Apparecchiature'],['gas','Gas'],['strumenti','Strumenti',D.str.filter(x=>x.attivo&&['r','o'].includes(statoStr(x).c)).length],['tecnici','Tecnici']];
+  const T=[['scadenze','Scadenze',nScad],...(SCHEDE_ON?[['schede','Schede intervento',nSch]]:[]),['app','Apparecchiature'],['gas','Gas'],['strumenti','Strumenti',D.str.filter(x=>x.attivo&&['r','o'].includes(statoStr(x).c)).length],['tecnici','Tecnici']];
   if(ME.ruolo==='admin')T.push(['utenti','Utenti']);
   $('#tabs').innerHTML=T.map(([k,l,n])=>`<button role="tab" data-t="${k}" aria-selected="${k===TAB}">${l}${n?`<span class="n">${n}</span>`:''}</button>`).join('');
   $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)vai(b.dataset.t)}}
