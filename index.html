@@ -214,7 +214,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-22q';
+const APP_VER='2026-12-22r';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -621,7 +621,7 @@ function moduloHTML(){const d=SCH.dati,ap=d.app,iv=d.int,t=iv.tipi,imr=['install
      :`<div class="grid2"><div class="field"><label>Gruppo</label><select id="m-gruppo">${GRUPPI.map(([k,l])=>`<option value="${k}"${gruppoSel()===k?' selected':''}>${l}</option>`).join('')}</select></div>
        <div class="field"><label>Apparecchiatura <i class="req">*</i></label><select id="m-app"><option value="">scegli…</option>${appGruppo(gruppoSel()).map(x=>`<option value="${x.id}"${ap&&ap.id==x.id?' selected':''}>${esc(x.targhetta)}</option>`).join('')}</select></div></div>
        <p class="nota"><button type="button" class="lnk" id="m-nuova">Non è in elenco: apparecchiatura nuova</button>${a&&a.t_co2eq!=null?` · ${num(a.t_co2eq)} t CO2eq`:''}</p>`}
-    ${ap?`<div class="grid2">${fld('Codice univoco Banca Dati','app.codice_bd',{req:1,nd:1})}${fld('Matricola','app.matricola',{req:1,nd:1})}${fld('Marca','app.marca',{req:1,nd:1})}${fld('N° circuiti','app.n_circuiti',{im:'numeric'})}
+    ${ap?`<div class="grid2">${fld('Codice univoco Banca Dati','app.codice_bd',{req:1,nd:1})}${fld('Matricola','app.matricola',{req:1,nd:1})}${fld('Marca','app.marca',{req:1,nd:1})}<div class="field"><label>Modello</label><input value="${esc(a&&a.modello||'—')}" disabled></div>${fld('N° circuiti','app.n_circuiti',{im:'numeric'})}
       ${fld('Provincia','app.provincia')}${fld('Comune','app.comune')}${fld('Indirizzo','app.indirizzo')}${fld('Civico','app.civico')}
       ${fld('Carica massima (kg)','app.carica_kg',{req:1,nd:1,im:'decimal'})}${fld('Tipo gas','app.gas',{req:1,nd:1,list:'dl-gas'})}
       ${fld('Seconda carica (kg)','app.carica2_kg',{im:'decimal'})}${fld('Secondo gas','app.gas2',{list:'dl-gas'})}</div>
