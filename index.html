@@ -220,7 +220,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-23c';
+const APP_VER='2026-12-23d';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -231,10 +231,12 @@ const dt=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'';
 const kg=n=>n==null?'':Number(n).toLocaleString('it-IT',{maximumFractionDigits:2})+' kg';
 const num=n=>n==null?'':Number(n).toLocaleString('it-IT',{maximumFractionDigits:2});
 const GAS_NOME=g=>g||'gas non indicato';
-let ME=null, D={app:[],gas:[],tec:[],seg:[],ut:[],str:[]}, TAB='scadenze', F={q:'',tipo:'controllo',kpi:null,ord:'scadenza'};
+let ME=null, D={app:[],gas:[],tec:[],seg:[],ut:[],str:[]}, TAB='scadenze', F={q:'',tipo:'controllo',kpi:null,ord:'scadenza',ordS:'intervento'};
 const ORDINA=arr=>[...arr].sort(F.ord==='nome'?(x,y)=>(x.targhetta||'').localeCompare(y.targhetta||'','it',{numeric:true,sensitivity:'base'}):(x,y)=>(x.prossima_scadenza||'9999').localeCompare(y.prossima_scadenza||'9999')||(x.targhetta||'').localeCompare(y.targhetta||'','it',{numeric:true}));
-const selOrd=()=>`<div class="chips ordina" id="ord"><span>Ordina per</span>${[['scadenza','Scadenza'],['nome','Nome']].map(([k,l])=>`<button data-o="${k}" aria-pressed="${F.ord===k}">${l}</button>`).join('')}</div>`;
-function agganciaOrd(fn){const el=$('#ord');if(el)el.onclick=e=>{const b=e.target.closest('button');if(!b)return;F.ord=b.dataset.o;fn()}}
+const ULT_INT=a=>[a.ultimo_controllo,a.ultima_riparazione].filter(Boolean).sort().pop()||'';
+const ORDINA_ST=arr=>[...arr].sort(F.ordS==='nome'?(x,y)=>(x.targhetta||'').localeCompare(y.targhetta||'','it',{numeric:true,sensitivity:'base'}):(x,y)=>ULT_INT(y).localeCompare(ULT_INT(x))||(x.targhetta||'').localeCompare(y.targhetta||'','it',{numeric:true}));
+const selOrd=st=>`<div class="chips ordina" id="ord"><span>Ordina per</span>${(st?[['intervento','Data intervento'],['nome','Nome']]:[['scadenza','Scadenza'],['nome','Nome']]).map(([k,l])=>`<button data-o="${k}" aria-pressed="${(st?F.ordS:F.ord)===k}">${l}</button>`).join('')}</div>`;
+function agganciaOrd(fn){const el=$('#ord');if(el)el.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(F.tipo==='storico'&&TAB==='app')F.ordS=b.dataset.o;else F.ord=b.dataset.o;fn()}}
 const STORICO=a=>a.fonte==='storico registri gas';
 
 /* tema */
@@ -299,10 +301,10 @@ function tabs(){
 function vai(t){TAB=t;setTimeout(instAgg);for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-selected',b.dataset.t===t);
   ({scadenze:vScadenze,schede:vSchede,app:vApp,gas:vGas,strumenti:vStrumenti,tecnici:vTecnici,utenti:vUtenti})[t]();scrollTo(0,0)}
 
-function riga(a){const s=stato(a);
-  const sub=[a.gas?GAS_NOME(a.gas)+(a.carica_kg?' · '+kg(a.carica_kg):''):null,a.t_co2eq!=null?num(a.t_co2eq)+' t CO2eq':null].filter(Boolean).join(' · ');
+function riga(a,ult){const s=stato(a);
+  const sub=[ult&&ULT_INT(a)?'Ultimo intervento '+dt(ULT_INT(a)):null,a.gas?GAS_NOME(a.gas)+(a.carica_kg?' · '+kg(a.carica_kg):''):null,a.t_co2eq!=null?num(a.t_co2eq)+' t CO2eq':null].filter(Boolean).join(' · ');
   return `<button class="row" data-id="${a.id}"><span class="dot ${s.c}"></span><span class="t"><b>${esc(a.targhetta)}</b><small>${esc(sub||a.note||'')}</small></span><span class="bdg ${s.c}">${esc(s.t)}</span></button>`}
-function lista(arr,vuoto){return arr.length?`<div class="list">${arr.map(riga).join('')}</div>`:`<div class="vuoto">${vuoto||'Nessuna apparecchiatura'}</div>`}
+function lista(arr,vuoto,ult){return arr.length?`<div class="list">${arr.map(a=>riga(a,ult)).join('')}</div>`:`<div class="vuoto">${vuoto||'Nessuna apparecchiatura'}</div>`}
 function aggancia(){for(const b of document.querySelectorAll('.row[data-id]'))b.onclick=()=>scheda(+b.dataset.id)}
 
 /* SCADENZE */
@@ -331,18 +333,17 @@ function vScadenze(){
 function vApp(){
   $('#view').innerHTML=`<div class="cerca"><input id="q" type="search" placeholder="Cerca per nome, targa, matricola, codice Banca Dati, gas…" value="${esc(F.q)}"></div>
   <div class="chips" id="fil">${[['controllo','Soggette a controllo'],['tutte','Tutte'],['storico','Storico banchi']].map(([k,l])=>`<button data-f="${k}" aria-pressed="${F.tipo===k}">${l}</button>`).join('')}</div>
-  ${selOrd()}<div id="res"></div>`;
-  const disegna=()=>{const q=F.q.toLowerCase().replace(/\s+/g,'');
+  <div id="ordw"></div><div id="res"></div>`;
+  const disegna=()=>{const st=F.tipo==='storico';$('#ordw').innerHTML=selOrd(st);agganciaOrd(disegna);const q=F.q.toLowerCase().replace(/\s+/g,'');
     let arr=D.app.filter(a=>{
       if(F.tipo==='storico')return STORICO(a);
       if(F.tipo==='controllo')return !STORICO(a)&&a.stato==='attiva'&&a.frequenza_mesi;
       return !STORICO(a)});
-    arr=ORDINA(arr);
+    arr=st?ORDINA_ST(arr):ORDINA(arr);
     if(q)arr=arr.filter(a=>[a.targhetta,a.codice_bd,a.matricola,a.marca,a.modello,a.gas,a.gas_originario,a.dettaglio,a.cliente_nome].join(' ').toLowerCase().replace(/\s+/g,'').includes(q));
-    $('#res').innerHTML=`<p class="nota">${arr.length} ${({controllo:'apparecchiature soggette al controllo perdite, in ordine di '+(F.ord==='nome'?'nome':'scadenza'),tutte:'apparecchiature dell\'elenco impianti, comprese quelle senza obbligo e quelle dismesse',storico:'vetrine e banchi ricavati dai vecchi registri del gas: solo storico'})[F.tipo]}</p>`+lista(arr);aggancia()};
+    $('#res').innerHTML=`<p class="nota">${arr.length} ${({controllo:'apparecchiature soggette al controllo perdite, in ordine di '+(F.ord==='nome'?'nome':'scadenza'),tutte:'apparecchiature dell\'elenco impianti, comprese quelle senza obbligo e quelle dismesse',storico:'banchi ricavati dai vecchi registri del gas: solo storico, in ordine di '+(F.ordS==='nome'?'nome':'ultimo intervento, dal più recente')})[F.tipo]}</p>`+lista(arr,null,st);aggancia()};
   $('#q').oninput=e=>{F.q=e.target.value;disegna()};
   $('#fil').onclick=e=>{const b=e.target.closest('button');if(!b)return;F.tipo=b.dataset.f;for(const x of $('#fil').children)x.setAttribute('aria-pressed',x===b);disegna()};
-  agganciaOrd(()=>{for(const x of $('#ord').querySelectorAll('button'))x.setAttribute('aria-pressed',x.dataset.o===F.ord);disegna()});
   disegna()}
 
 async function scheda(id){
