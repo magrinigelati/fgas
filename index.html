@@ -206,7 +206,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 
 <div id="s-app" hidden>
 <header class="top">
-  <div class="riga"><h1>F-gas Magrini</h1><span class="chi" id="chi"></span><button class="x" id="tema" aria-label="Cambia tema">◐</button><button class="x" id="cambiapw" title="Cambia password">Password</button><button class="x" id="esci">Esci</button></div>
+  <div class="riga"><h1>F-gas Magrini</h1><span class="chi" id="chi"></span><button class="x" id="tema" aria-label="Cambia tema">◐</button><button class="x" id="cambiapw" title="Cambia password">Password</button><button class="x" id="esci">Logout</button></div>
   <nav class="tabs" role="tablist" id="tabs"></nav>
 </header>
 <main id="view"><div class="load">Caricamento…</div></main>
@@ -220,7 +220,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-23a';
+const APP_VER='2026-12-23b';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
