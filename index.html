@@ -201,7 +201,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-22a';
+const APP_VER='2026-12-22b';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -346,15 +346,16 @@ async function scheda(id){
 
 /* interventi dell'apparecchiatura, con la dichiarazione PDF */
 const TIPI_N={installazione:'Installazione',manutenzione:'Manutenzione',riparazione:'Riparazione',controllo_perdite:'Controllo perdite',smantellamento:'Smantellamento'};
-async function interventiApp(id){const {data}=await sb.from('interventi').select('id,data,tipi,esito_perdite,gas_aggiunto,kg_aggiunto,kg_recuperato,pdf_bd,pdf_modulo,segnalazione_id').eq('apparecchiatura_id',id).order('data',{ascending:false});
+async function interventiApp(id){const {data}=await sb.from('interventi').select('id,data,tipi,esito_perdite,gas_aggiunto,kg_aggiunto,kg_recuperato,pdf_bd,pdf_modulo,segnalazione_id,registrato_bd').eq('apparecchiatura_id',id).order('data',{ascending:false});
   const el=$('#si');if(!el)return;const admin=ME.ruolo==='admin';
-  const doc=(i,col,nome)=>{const v=i[col];const vedi=v?`<button class="lnk" data-vd="${esc(v)}">${nome}</button>`:col==='pdf_modulo'&&i.segnalazione_id?`<button class="lnk" data-st="${i.segnalazione_id}">${nome}</button>`:'';
+  const doc=(i,col,nome)=>{const v=i[col];const vedi=v?`<button class="lnk" data-vd="${esc(v)}">${nome}</button>`:col==='pdf_modulo'&&i.segnalazione_id?`<button class="lnk" data-st="${i.segnalazione_id}">${nome}</button>`:col==='pdf_modulo'&&i.registrato_bd?`<button class="lnk" data-ric="${i.id}">📝 modulo ricostruito</button>`:'';
     const up=admin?`<label class="lnk">${v?'sostituisci':'allega '+(col==='pdf_bd'?'dichiarazione':'modulo')}<input type="file" hidden accept="application/pdf,image/*" data-ud="${i.id}" data-col="${col}"></label>`:'';
     return [vedi,up].filter(Boolean).join(' · ')};
   el.innerHTML=(data||[]).length?data.map(i=>`<div class="mov"><span class="d">${dt(i.data)}</span><span class="w">${esc((i.tipi||[]).map(t=>TIPI_N[t]||t).join(', '))}${i.esito_perdite?' · '+(i.esito_perdite==='nessuna'?'nessuna perdita':'perdita rilevata'):''}${i.kg_aggiunto?' · aggiunti '+kg(i.kg_aggiunto):''}${i.kg_recuperato?' · recuperati '+kg(i.kg_recuperato):''}
     ${[doc(i,'pdf_bd','📄 dichiarazione Banca Dati'),doc(i,'pdf_modulo','📝 modulo del tecnico')].filter(Boolean).map(x=>`<span class="bolla">${x}</span>`).join('')}</span></div>`).join(''):'<div class="vuoto">Nessun intervento registrato</div>';
   for(const b of el.querySelectorAll('[data-vd]'))b.onclick=()=>apriFile('documenti',b.dataset.vd);
   for(const b of el.querySelectorAll('[data-st]'))b.onclick=()=>stampaModulo(+b.dataset.st);
+  for(const b of el.querySelectorAll('[data-ric]'))b.onclick=()=>stampaRicostruito(+b.dataset.ric);
   for(const x of el.querySelectorAll('[data-ud]'))x.onchange=async()=>{const f=x.files[0];if(!f)return;try{const f2=await riduci(f);const path=`interventi/${x.dataset.ud}/${x.dataset.col==='pdf_bd'?'bd':'modulo'}-${Date.now()}-${f2.name.replace(/[^\w.\-]+/g,'_')}`;
     const up=await sb.storage.from('documenti').upload(path,f2,{contentType:f2.type||'application/pdf'});if(up.error)throw up.error;
     const r=await sb.from('interventi').update({[x.dataset.col]:path}).eq('id',x.dataset.ud);if(r.error)throw r.error;interventiApp(id)}catch(e){alert('Non caricato: '+e.message)}}}
@@ -362,16 +363,35 @@ async function interventiApp(id){const {data}=await sb.from('interventi').select
 /* modulo del tecnico stampabile (stesso schema del modulo cartaceo Banca Dati) */
 async function stampaModulo(segId){const w=window.open('','_blank');
   const {data:sg,error}=await sb.from('segnalazioni').select('*').eq('id',segId).single();if(error||!sg){w&&w.close();alert(error?error.message:'Scheda non trovata');return}
-  const d=sg.dati||{},c=d.cliente||{},a=d.app||{},iv=d.int||{},t=iv.tipi||[];const X=b=>b?'☒':'☐';const v=x=>esc(x==null||x===''?'—':x);
+  scriviModulo(w,sg.dati||{},{titolo:`Modulo intervento n. ${sg.id}`,riga:`scheda portale n. ${sg.id} · stato: ${esc((ST_SCH[sg.stato]||[,''])[1])}`,
+    piede:`Compilato dal portale F-gas Magrini da ${esc(nomeUt(sg.autore))} il ${dt(sg.created_at)}${sg.gestita_il?` · approvato il ${dt(sg.gestita_il)}`:''}.`})}
+/* modulo ricostruito dai dati di un intervento importato dalla Banca Dati */
+async function stampaRicostruito(intId){const w=window.open('','_blank');
+  const {data:i,error}=await sb.from('interventi').select('*').eq('id',intId).single();if(error||!i){w&&w.close();alert(error?error.message:'Intervento non trovato');return}
+  const a=D.app.find(x=>x.id===i.apparecchiatura_id),ap=appDaRecord(a);delete ap.orig;
+  const cli=a&&a.proprietario==='cliente'?{cf:a.cliente_cf||'',nome:a.cliente_nome||'',email:'',referente:''}:{...CLIENTE};
+  const sn=b=>b?'si':'no',k=x=>x==null?'':String(x).replace('.',',');
+  const bd=/intervento ([\d-]+), (IS\.[\d.]+)/.exec(i.osservazioni||'');
+  const oss=(i.osservazioni||'').split(/\s*\|?\s*Banca Dati:/)[0].trim();
+  const d={data:i.data,cliente:cli,app:ap,tecnici:(i.tecnico_ids||[]).map(String),osservazioni:oss,
+    int:{tipi:i.tipi||[],esito:i.esito_perdite||'',presenti:{si:i.gas_presente?'si':'',gas:i.gas_presente||'',kg:k(i.kg_presente)},
+      recuperati:{si:i.kg_recuperato?'si':'',gas:i.gas_recuperato||'',kg:k(i.kg_recuperato)},
+      aggiunti:{si:sn(i.kg_aggiunto>0),provenienza:i.provenienza||'',righe:i.kg_aggiunto?[{gas:i.gas_aggiunto||'',kg:k(i.kg_aggiunto),origine:i.origine_gas||''}]:[]},
+      smant:{si:(i.tipi||[]).includes('smantellamento')?sn(i.kg_recuperato>0):'',gas:'',kg:'',misura:i.misura_smantellamento||''}}};
+  scriviModulo(w,d,{titolo:`Modulo ricostruito ${dt(i.data)}`,riga:bd?`Banca Dati: intervento ${esc(bd[1])} · ${esc(bd[2])}`:'',ricostruito:true,
+    piede:`MODULO RICOSTRUITO dal portale F-gas Magrini il ${dt(oggiISO())} con i dati registrati in Banca Dati: non è il modulo compilato dal tecnico. Il documento ufficiale è la dichiarazione della Banca Dati. I dati dell'apparecchiatura sono quelli attuali del portale.`})}
+function scriviModulo(w,d,m){
+  const c=d.cliente||{},a=d.app||{},iv=d.int||{},t=iv.tipi||[];const X=b=>b?'☒':'☐';const v=x=>esc(x==null||x===''?'—':x);
   const nt=id=>{const x=D.tec.find(y=>String(y.id)===String(id));return x?`${x.cognome} ${x.nome} · ${x.codice_fiscale||''}`:''};
   const sn=x=>`${X(x==='si')} SÌ ${X(x==='no')} NO`;const ag=iv.aggiunti||{},rg=(ag.righe||[]).filter(r=>r&&r.gas);
   const tipo=L=>L.map(([k,l])=>`${X(a.categoria===k)} ${l}`).join(' &nbsp; ');
-  const html=`<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Modulo intervento n. ${sg.id}</title><style>
+  const html=`<!doctype html><html lang="it"><head><meta charset="utf-8"><title>${m.titolo}</title><style>
     body{font:12px/1.45 Arial,sans-serif;color:#111;margin:18mm 14mm}h1{font-size:16px;text-align:center;margin:0 0 10px}h2{font-size:12px;text-align:center;text-decoration:underline;margin:12px 0 4px}
     .r{margin:3px 0}.b{border:1px solid #333;padding:6px 8px;margin:8px 0}b{font-weight:700}.n{color:#555;font-size:11px}@media print{.np{display:none}}</style></head><body>
     <p class="np"><button onclick="print()">Stampa o salva in PDF</button></p>
+    ${m.ricostruito?'<div class="b" style="border:2px solid #b26a00;text-align:center"><b>MODULO RICOSTRUITO DAI DATI DELLA BANCA DATI</b> · non compilato dal tecnico</div>':''}
     <h1>BANCA DATI FGAS INSERIMENTO INTERVENTO</h1>
-    <div class="r">DATA INTERVENTO: <b>${dt(d.data)}</b> <span class="n">· scheda portale n. ${sg.id} · stato: ${esc((ST_SCH[sg.stato]||[,''])[1])}</span></div>
+    <div class="r">DATA INTERVENTO: <b>${dt(d.data)}</b> <span class="n">${m.riga?'· '+m.riga:''}</span></div>
     <h2>DATI CLIENTE (PROPRIETARIO DELL'APPARECCHIATURA)</h2>
     <div class="r">CODICE FISCALE: <b>${v(c.cf)}</b> &nbsp; NOME/RAGIONE SOCIALE: <b>${v(c.nome)}</b></div><div class="r">EMAIL: <b>${v(c.email)}</b> &nbsp; REFERENTE: <b>${v(c.referente)}</b></div>
     ${c.u_nome?`<div class="r">UTILIZZATORE: <b>${v(c.u_nome)}</b> · CF <b>${v(c.u_cf)}</b> · EMAIL <b>${v(c.u_email)}</b></div>`:''}
@@ -396,7 +416,7 @@ async function stampaModulo(segId){const w=window.open('','_blank');
     <div class="b"><b>${X(t.includes('smantellamento'))} SMANTELLAMENTO</b><div class="r">FGAS RECUPERATI ${sn((iv.smant||{}).si)} · gas: <b>${v((iv.smant||{}).gas)}</b> quantità (kg): <b>${v((iv.smant||{}).kg)}</b></div>
       <div class="r">MISURA ADOTTATA: ${MISURE.map(([k,l])=>`${X((iv.smant||{}).misura===k)} ${l.toLowerCase()}`).join(' &nbsp; ')}</div></div>
     <div class="r">OSSERVAZIONI: <b>${v(d.osservazioni)}</b></div>
-    <p class="n">Compilato dal portale F-gas Magrini da ${esc(nomeUt(sg.autore))} il ${dt(sg.created_at)}${sg.gestita_il?` · approvato il ${dt(sg.gestita_il)}`:''}.</p></body></html>`;
+    <p class="n">${m.piede}</p></body></html>`;
   if(w){w.document.open();w.document.write(html);w.document.close()}else alert('Consenti le finestre popup per vedere il modulo')}
 
 /* importazione una tantum dei PDF della Banca Dati (zip) */
