@@ -63,6 +63,9 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
 ul.mancano{margin:6px 0 6px 18px;padding:0}ul.mancano li{margin:2px 0}
 .firma-pad{display:block;width:100%;height:150px;background:#fff;border:1.5px dashed var(--line,#9bb);border-radius:10px;touch-action:none;cursor:crosshair}
 .firma-vista{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.firma-vista img{height:60px;background:#fff;border:1px solid var(--line,#ccd);border-radius:8px;padding:4px 10px}
+.pwbox{position:relative;display:block}.pwbox input{padding-right:48px;width:100%}
+.pwbox .occhio{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;padding:8px;cursor:pointer;color:var(--muted,#5b7279);line-height:0}
+.pwbox .occhio svg{width:22px;height:22px}
 .msg{min-height:20px;margin-top:10px;font-size:15px}.msg.err{color:var(--red)}.msg.ok{color:var(--green)}
 .help{font-size:14px;color:var(--muted);margin-top:22px}
 .top{position:sticky;top:0;z-index:5;background:var(--head);color:var(--head-ink);padding:10px 14px 0;padding-top:max(10px,env(safe-area-inset-top))}
@@ -217,7 +220,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-22z';
+const APP_VER='2026-12-23a';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -955,6 +958,12 @@ $('#inst-b').onclick=async()=>{const t=instTipo();if(!t)return;
 $('#instg-ok').onclick=()=>{$('#instg').hidden=true};$('#instg').onclick=e=>{if(e.target.id==='instg')$('#instg').hidden=true};
 try{matchMedia('(display-mode: standalone)').addEventListener('change',instAgg)}catch(e){}
 
+/* occhio per vedere la password */
+const OCCHIO=['<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-7 0-11-7-11-7a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 5c7 0 11 7 11 7a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>'];
+for(const i of document.querySelectorAll('input[type="password"]')){const w=document.createElement('span');w.className='pwbox';i.before(w);w.append(i);
+  const b=document.createElement('button');b.type='button';b.className='occhio';b.setAttribute('aria-label','Mostra la password');b.innerHTML=OCCHIO[0];w.append(b);
+  b.onclick=()=>{const v=i.type==='password';i.type=v?'text':'password';b.innerHTML=OCCHIO[v?1:0];b.setAttribute('aria-label',v?'Nascondi la password':'Mostra la password');i.focus()}}
 avvia().then(instAgg);
 </script>
 </body>
