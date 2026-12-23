@@ -220,7 +220,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-23f';
+const APP_VER='2026-12-23g';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -448,9 +448,31 @@ async function moduloPdf(d,m){const lib=await h2p();const x=moduloDoc(d,m);
   const el=document.createElement('div');el.innerHTML=`<style>${css}</style><div class="modpdf">${x.corpo}</div>`;
   return lib().set({margin:[14,14,14,14],filename:'modulo.pdf',image:{type:'jpeg',quality:0.92},html2canvas:{scale:2,backgroundColor:'#ffffff'},jsPDF:{unit:'mm',format:'a4',orientation:'portrait'},pagebreak:{mode:['css','legacy']}}).from(el).outputPdf('blob')}
 
+/* backup completo dei dati (solo admin): tabelle in CSV e JSON + file dei bucket */
+const BK_TAB=['apparecchiature','interventi','movimenti_gas','segnalazioni','gas','tecnici','profili','firme','strumenti','strumenti_verifiche'];
+const BK_BUCKET=['documenti','bolle','strumenti'];
+async function caricaJSZip(){if(!window.JSZip)await new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';sc.onload=ok;sc.onerror=()=>ko(new Error('Libreria zip non raggiungibile'));document.head.appendChild(sc)})}
+function aCSV(rows){if(!rows.length)return '';const k=[...new Set(rows.flatMap(r=>Object.keys(r)))];
+  const c=v=>{if(v==null)return '';const t=typeof v==='object'?JSON.stringify(v):String(v);return /[";\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
+  return '\ufeff'+[k.join(';'),...rows.map(r=>k.map(x=>c(r[x])).join(';'))].join('\r\n')}
+async function tuttiRighe(t){const out=[];for(let da=0;;da+=1000){const {data,error}=await sb.from(t).select('*').range(da,da+999);if(error)throw new Error(t+': '+error.message);out.push(...data);if(data.length<1000)return out}}
+async function fileBucket(b,cart=''){const {data,error}=await sb.storage.from(b).list(cart,{limit:1000});if(error)throw new Error(b+': '+error.message);let out=[];
+  for(const f of data||[]){const p=cart?cart+'/'+f.name:f.name;if(f.id==null)out=out.concat(await fileBucket(b,p));else if(f.name!=='.emptyFolderPlaceholder')out.push(p)}return out}
+async function scaricaBackup(log){
+  await caricaJSZip();const zip=new JSZip(),oggi=isoLoc(new Date()),manca=[];
+  for(const t of BK_TAB){log('Leggo la tabella '+t+'…');const r=await tuttiRighe(t);zip.file('tabelle-excel/'+t+'.csv',aCSV(r));zip.file('tabelle-json/'+t+'.json',JSON.stringify(r,null,1))}
+  let tot=0,fatti=0;const lista=[];for(const b of BK_BUCKET){log('Cerco i file in '+b+'…');for(const p of await fileBucket(b))lista.push([b,p])}
+  const coda=[...lista];const lavora=async()=>{while(coda.length){const [b,p]=coda.shift();const {data,error}=await sb.storage.from(b).download(p);
+    if(error||!data)manca.push(b+'/'+p);else{zip.file('file/'+b+'/'+p,data);tot+=data.size}fatti++;log(`Scarico i file: ${fatti} di ${lista.length}…`)}};
+  await Promise.all([1,2,3,4].map(lavora));
+  zip.file('LEGGIMI.txt',`Backup dati Portale F-gas Magrini del ${dt(oggi)}, fatto da ${ME.nome}.\r\n\r\ntabelle-excel: una tabella per file, si apre con Excel (separatore punto e virgola).\r\ntabelle-json: le stesse tabelle, per un eventuale ripristino.\r\nfile: i documenti caricati nel portale, divisi per archivio (documenti, bolle, strumenti).\r\n\r\nTabelle: ${BK_TAB.length}. File: ${lista.length-manca.length} di ${lista.length}.${manca.length?'\r\nNon scaricati: '+manca.join(', '):''}\r\nNessuna password e nessuna chiave sono contenute in questo backup.\r\n`);
+  log('Preparo lo zip…');const blob=await zip.generateAsync({type:'blob'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`BACKUP-FGAS-DATI-${oggi}.zip`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+  log(`Fatto: ${BK_TAB.length} tabelle e ${lista.length-manca.length} file (${(blob.size/1048576).toLocaleString('it-IT',{maximumFractionDigits:1})} MB).${manca.length?' Non scaricati: '+manca.length+' file.':''} Lo trovi nei Download.`)}
+
 /* importazione una tantum dei PDF della Banca Dati (zip) */
 async function importaBD(file,log){
-  if(!window.JSZip)await new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';sc.onload=ok;sc.onerror=ko;document.head.appendChild(sc)});
+  await caricaJSZip();
   log('Leggo lo zip…');const zip=await JSZip.loadAsync(file);
   const {data:iv,error}=await sb.from('interventi').select('id,osservazioni,pdf_bd').eq('registrato_bd',true);if(error)throw error;
   const M={};for(const i of iv){const m=/IS\.(\d+)/.exec(i.osservazioni||'');if(m)(M[m[1]]=M[m[1]]||[]).push(i)}
@@ -553,7 +575,10 @@ async function vUtenti(){
     <button class="btn main">Crea account</button><div class="msg err" id="nu-m"></div></form><div id="nu-pw"></div></div>
     <div class="sez">Account</div><div id="ul" class="list"><div class="load">Caricamento…</div></div>
     <div class="card" style="margin-top:16px"><h3>Dichiarazioni Banca Dati</h3><p class="nota">Scegli lo zip con i PDF delle registrazioni: ogni PDF viene collegato al suo intervento (dal numero IS nel nome del file). Si può rifare: salta quelli già caricati.</p>
-    <input type="file" id="zip-bd" accept=".zip,application/zip"><div class="msg ok" id="zip-log"></div></div>`;
+    <input type="file" id="zip-bd" accept=".zip,application/zip"><div class="msg ok" id="zip-log"></div></div>
+    <div class="card" style="margin-top:16px"><h3>Backup dei dati</h3><p class="nota">Scarica uno zip con tutte le tabelle del portale (in Excel CSV e in JSON) e tutti i file caricati: dichiarazioni, moduli, bolle, rapporti degli strumenti. Salvalo sul PC e sul server. Non contiene password.</p>
+    <button class="btn" id="b-bk">💾 Scarica backup dati</button><div class="msg ok" id="bk-log"></div></div>`;
+  $('#b-bk').onclick=async()=>{const b=$('#b-bk'),log=t=>$('#bk-log').textContent=t;b.disabled=true;try{await scaricaBackup(log)}catch(x){log('Errore: '+(x.message||x))}b.disabled=false};
   $('#zip-bd').onchange=async e=>{const f=e.target.files[0];if(!f)return;const log=t=>$('#zip-log').textContent=t;try{await importaBD(f,log)}catch(x){log('Errore: '+x.message)}};
   $('#nu').onsubmit=async e=>{e.preventDefault();$('#nu-m').textContent='';
     try{const u=$('#nu-u').value.trim();const r=await fn({azione:'crea',username:u,nome:$('#nu-n').value,ruolo:$('#nu-r').value,tecnico_id:+$('#nu-t').value||null});
