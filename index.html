@@ -182,7 +182,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script>
 /* Privacy e cookie: si apre sopra il portale, senza uscirne. "Torna al portale" e il tasto indietro del telefono la chiudono e si resta dov'eri */
 (function(){let P=null;
-document.addEventListener('click',function(e){const a=e.target.closest&&e.target.closest('.dati a[href*="privacy-portali"]');if(!a||P||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();e.stopPropagation();
+document.addEventListener('click',function(e){const a=e.target.closest&&e.target.closest('.dati a[href*="/privacy-"]');if(!a||P||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();e.stopPropagation();
   // la pagina prende i colori del portale: tema chiaro, scuro o delle feste
   const S=getComputedStyle(document.documentElement),v=function(){for(const n of arguments){const x=S.getPropertyValue('--'+n).trim();if(x)return x}return ''},testa=document.querySelector('header.top,header.band'),capo=v('head','band'),
    sf=testa?getComputedStyle(testa).backgroundImage:'none',fondo=S.colorScheme==='dark'?v('bg'):'color-mix(in srgb,'+v('acc','accent')+' 12%,'+v('bg')+')';
@@ -206,7 +206,7 @@ document.addEventListener('keydown',function(e){if(P&&e.key==='Escape'){e.stopPr
     <div class="msg err" id="l-msg"></div>
   </form>
   <div class="help">Password dimenticata? Chiama l'ufficio al <a href="tel:+390858941066"><b>085 8941066</b></a>: ti diamo una password provvisoria, da cambiare al primo accesso.</div>
-  <footer class="dati"><b>Magrini R. &amp; Ceci G. snc</b><br>Sede legale: Via Norvegia, 5 - 64026 Roseto degli Abruzzi (TE)<br>P.IVA e C.F. 00257660670<br>Tel. 085&nbsp;8941066 - info@magrinigelati.it<br>PEC magrinigelati@pec.it - www.magrinigelati.it<span>Portale riservato ai tecnici</span><a href="https://www.magrinigelati.it/privacy-portali.html" target="_blank" rel="noopener">Informativa privacy</a></footer>
+  <footer class="dati"><b>Magrini R. &amp; Ceci G. snc</b><br>Sede legale: Via Norvegia, 5 - 64026 Roseto degli Abruzzi (TE)<br>P.IVA e C.F. 00257660670<br>Tel. 085&nbsp;8941066 - info@magrinigelati.it<br>PEC magrinigelati@pec.it - www.magrinigelati.it<span>Portale riservato ai tecnici</span><a href="https://www.magrinigelati.it/privacy-fgas.html" target="_blank" rel="noopener">Informativa privacy</a></footer>
 </section>
 
 <section id="s-pass" class="screen" hidden>
@@ -227,7 +227,7 @@ document.addEventListener('keydown',function(e){if(P&&e.key==='Escape'){e.stopPr
   <nav class="tabs" role="tablist" id="tabs"></nav>
 </header>
 <main id="view"><div class="load">Caricamento…</div></main>
-<footer class="dati"><b>Magrini R. &amp; Ceci G. snc</b><br>Sede legale: Via Norvegia, 5 - 64026 Roseto degli Abruzzi (TE)<br>P.IVA e C.F. 00257660670<br>Tel. 085&nbsp;8941066 - info@magrinigelati.it<br>PEC magrinigelati@pec.it - www.magrinigelati.it<span>Portale riservato ai tecnici</span><a href="https://www.magrinigelati.it/privacy-portali.html" target="_blank" rel="noopener">Informativa privacy</a></footer>
+<footer class="dati"><b>Magrini R. &amp; Ceci G. snc</b><br>Sede legale: Via Norvegia, 5 - 64026 Roseto degli Abruzzi (TE)<br>P.IVA e C.F. 00257660670<br>Tel. 085&nbsp;8941066 - info@magrinigelati.it<br>PEC magrinigelati@pec.it - www.magrinigelati.it<span>Portale riservato ai tecnici</span><a href="https://www.magrinigelati.it/privacy-fgas.html" target="_blank" rel="noopener">Informativa privacy</a></footer>
 </div>
 
 <div class="inst" id="inst" hidden><button type="button" class="inst-b" id="inst-b"><span aria-hidden="true">📲</span> Installa come app</button><button type="button" class="inst-x" id="inst-x" aria-label="Chiudi">×</button></div>
@@ -238,7 +238,7 @@ document.addEventListener('keydown',function(e){if(P&&e.key==='Escape'){e.stopPr
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-23p';
+const APP_VER='2026-12-23q';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
