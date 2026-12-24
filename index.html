@@ -136,7 +136,9 @@ main{max-width:960px;margin:0 auto;padding:14px 14px 80px}
 .inst{position:fixed;left:0;right:0;bottom:0;z-index:7;display:flex;align-items:center;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px)) 12px;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.08)}
 .inst-b{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;padding:11px 14px;font-weight:700;font-size:16px;background:#ffd54a;color:#122a30;cursor:pointer}
 .inst-x{flex:none;width:42px;height:42px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:26px;line-height:1;cursor:pointer}
-body.hasinst main,body.hasinst #s-login{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+body.hasinst #s-app>.dati,body.hasinst #s-login{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+/* dati aziendali sempre in fondo, anche se la pagina è corta */#s-app:not([hidden]){min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}#s-app>main{flex:1 0 auto;width:100%;box-sizing:border-box;padding-bottom:14px}#s-app>.dati{width:100%;box-sizing:border-box}.screen:has(>.dati){min-height:100vh;min-height:100dvh;box-sizing:border-box;padding-bottom:0}.dati{position:sticky;top:100vh}
+.dati{margin:26px auto 0;padding:0 14px 22px;max-width:640px;text-align:center;font-size:13px;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}.dati span{display:block}.dati a{position:relative;color:inherit;text-decoration:none}.dati a::after{content:"";position:absolute;inset:-6px -16px -14px}
 .instg{position:fixed;inset:0;z-index:60;background:rgba(10,19,26,.55);display:flex;align-items:flex-end;justify-content:center}
 .instg-c{width:100%;max-width:520px;background:var(--surface);color:var(--ink);border-radius:16px 16px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px))}
 .instg-c h3{margin:0 0 10px;font-size:22px}.instg-c ol{margin:0 0 10px;padding-left:22px;line-height:1.45}.instg-c li{margin-bottom:8px}
@@ -177,6 +179,20 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 .sola{opacity:.85}
 #b-nuova{margin-bottom:4px}
 </style>
+<script>
+/* Privacy e cookie: si apre sopra il portale, senza uscirne. "Torna al portale" e il tasto indietro del telefono la chiudono e si resta dov'eri */
+(function(){let P=null;
+document.addEventListener('click',function(e){const a=e.target.closest&&e.target.closest('.dati a[href*="/privacy-"]');if(!a||P||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();e.stopPropagation();
+  // la pagina prende i colori del portale: tema chiaro, scuro o delle feste
+  const S=getComputedStyle(document.documentElement),v=function(){for(const n of arguments){const x=S.getPropertyValue('--'+n).trim();if(x)return x}return ''},testa=document.querySelector('header.top,header.band'),capo=v('head','band'),
+   sf=testa?getComputedStyle(testa).backgroundImage:'none',fondo=S.colorScheme==='dark'?v('bg'):'color-mix(in srgb,'+v('acc','accent')+' 12%,'+v('bg')+')';
+  P=document.createElement('div');P.setAttribute('role','dialog');P.setAttribute('aria-label','Privacy e cookie');P.style.cssText='position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;background:'+fondo;
+  P.innerHTML='<div style="padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top,0px));background:'+(sf!=='none'?sf:capo)+'"><button type="button" style="min-height:44px;padding:8px 16px;border:0;border-radius:10px;background:#fff;color:'+capo+';font:600 16px/1.2 system-ui,sans-serif;cursor:pointer">&lsaquo; Torna al portale</button></div><iframe title="Privacy e cookie dei portali" style="flex:1;width:100%;border:0"></iframe>';
+  P.querySelector('iframe').src=a.href+'#'+encodeURIComponent(JSON.stringify({bg:v('bg'),surface:v('sup','surface'),ink:v('ink'),muted:v('mut','muted'),line:v('lin','line'),accent:v('acc','accent'),scuro:S.colorScheme==='dark'}));document.body.appendChild(P);document.documentElement.style.overflow='hidden';
+  history.pushState(history.state,'');const b=P.querySelector('button');b.onclick=function(){history.back()};b.focus()},true);
+window.addEventListener('popstate',function(e){if(!P)return;e.stopImmediatePropagation();P.remove();P=null;document.documentElement.style.overflow=''},true);
+document.addEventListener('keydown',function(e){if(P&&e.key==='Escape'){e.stopPropagation();history.back()}},true)})();
+</script>
 </head>
 <body>
 
@@ -190,6 +206,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
     <div class="msg err" id="l-msg"></div>
   </form>
   <div class="help">Password dimenticata? Chiama l'ufficio al <a href="tel:+390858941066"><b>085 8941066</b></a>: ti diamo una password provvisoria, da cambiare al primo accesso.</div>
+  <footer class="dati"><b>Magrini R. &amp; Ceci G. snc</b><br>Sede legale: Via Norvegia, 5 - 64026 Roseto degli Abruzzi (TE)<br>P.IVA e C.F. 00257660670<br>Tel. 085&nbsp;8941066 - info@magrinigelati.it<br>PEC magrinigelati@pec.it - www.magrinigelati.it<span>Portale riservato ai tecnici</span><a href="https://www.magrinigelati.it/privacy-fgas.html" target="_blank" rel="noopener">Informativa privacy</a></footer>
 </section>
 
 <section id="s-pass" class="screen" hidden>
@@ -210,6 +227,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
   <nav class="tabs" role="tablist" id="tabs"></nav>
 </header>
 <main id="view"><div class="load">Caricamento…</div></main>
+<footer class="dati"><b>Magrini R. &amp; Ceci G. snc</b><br>Sede legale: Via Norvegia, 5 - 64026 Roseto degli Abruzzi (TE)<br>P.IVA e C.F. 00257660670<br>Tel. 085&nbsp;8941066 - info@magrinigelati.it<br>PEC magrinigelati@pec.it - www.magrinigelati.it<span>Portale riservato ai tecnici</span><a href="https://www.magrinigelati.it/privacy-fgas.html" target="_blank" rel="noopener">Informativa privacy</a></footer>
 </div>
 
 <div class="inst" id="inst" hidden><button type="button" class="inst-b" id="inst-b"><span aria-hidden="true">📲</span> Installa come app</button><button type="button" class="inst-x" id="inst-x" aria-label="Chiudi">×</button></div>
@@ -220,7 +238,7 @@ textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-23g';
+const APP_VER='2026-12-24a';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -491,7 +509,7 @@ function vGas(){
   const att=D.gas.filter(g=>g.stato==='attivo').sort((a,b)=>b.kg-a.kg),fin=D.gas.filter(g=>g.stato==='finito');
   const tot=att.reduce((s,g)=>s+Number(g.kg),0);
   const acq=D.seg.filter(x=>x.tipo==='acquisto'&&['da_registrare','rimandata'].includes(x.stato));
-  $('#view').innerHTML=`${['admin','tecnico'].includes(ME.ruolo)?'<button class="btn acq" id="b-acq">🛒 Hai comprato gas? Registra l\'acquisto</button>':''}
+  $('#view').innerHTML=`${mailCard('acquisto')}${['admin','tecnico'].includes(ME.ruolo)?'<button class="btn acq" id="b-acq">🛒 Hai comprato gas? Registra l\'acquisto</button>':''}
   ${acq.length?`<div class="sez">Acquisti da convalidare</div><div class="list">${acq.map(rigaScheda).join('')}</div>`:''}
   <div class="sez">Giacenza attuale · ${kg(tot)}</div>
   <div class="gas">${att.map(g=>`<button data-g="${esc(g.gas)}" class="${g.kg<5?'basso':''}"><span>${esc(g.gas)}</span><b>${num(g.kg)} kg</b><small>GWP ${g.gwp} · ultimo movimento ${dt(g.ultimo_movimento)||'nessuno'}</small></button>`).join('')}</div>
@@ -721,8 +739,18 @@ function controlla(d){const e=[];MANCA=[];const v=(p,l)=>{const x=get(d,p);if(x=
   if(t.includes('smantellamento')){v('int.smant.si','smantellamento: F-gas recuperati sì/no');if(iv.smant.si==='si'){v('int.smant.gas','smantellamento: gas');v('int.smant.kg','smantellamento: kg')}v('int.smant.misura','misura adottata')}
   return e}
 
-async function avvisa(id,d){try{if(d){try{const b=await moduloPdf(d,{titolo:`Modulo intervento n. ${id}`,riga:`scheda portale n. ${id}`,piede:`Compilato dal portale F-gas Magrini da ${esc(nomeUt(ME.id))} il ${dt(oggiISO())}.`});
-    await sb.storage.from('bolle').upload(`segnalazioni/${id}/modulo-${Date.now()}.pdf`,b,{contentType:'application/pdf'})}catch(e){console.warn('modulo pdf',e)}}const {data:{session}}=await sb.auth.getSession();await fetch(SB_URL+'/functions/v1/avviso-scheda',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({id})})}catch(e){}}
+/* mail all'ufficio: finche' non c'e' la conferma del server resta segnata su questo telefono, con il pulsante per riprovare */
+const MAILK='fg_mail_attesa',mailAtt=()=>{try{return JSON.parse(localStorage.getItem(MAILK))||[]}catch(e){return []}},mailSalva=l=>{try{localStorage.setItem(MAILK,JSON.stringify(l))}catch(e){}},MAILV=new Set();
+function mailCard(tipo){const l=mailAtt().filter(x=>x.u===ME.id&&x.tipo===tipo);
+  return `<div id="mail-att" data-tipo="${tipo}">${l.map(x=>`<div class="card" style="border-color:var(--${MAILV.has(x.id)?'line':'red'})"><b>${MAILV.has(x.id)?'Mail in partenza…':'Mail all\'ufficio non partita'}</b><p class="nota" style="margin:4px 0 8px">${tipo==='acquisto'?'Acquisto':'Scheda'} n. ${x.id}: è comunque nel portale, non serve rifar${tipo==='acquisto'?'lo':'la'}.</p>${MAILV.has(x.id)?'':`<button class="btn" data-rimail="${x.id}">Riprova a inviare la mail</button>`}</div>`).join('')}</div>`}
+function mailAgg(){const c=$('#mail-att');if(c)c.outerHTML=mailCard(c.dataset.tipo)}
+async function avvisa(id,d,tipo='intervento'){mailSalva([...mailAtt().filter(x=>x.id!==id),{id,tipo,u:ME.id}]);MAILV.add(id);mailAgg();
+  const esito=await avvisaInvia(id,d);MAILV.delete(id);if(esito!=='no')mailSalva(mailAtt().filter(x=>x.id!==id));mailAgg();return esito}
+const MAILT={ok:'\n\n✓ Mail inviata all\'ufficio.',chiusa:'',no:'\n\nLa mail all\'ufficio non è partita: premi "Riprova a inviare la mail" in cima a questa pagina. Il resto è già registrato, non serve rifarlo.',lenta:'\n\nLa mail all\'ufficio sta ancora partendo: se non va, in cima a questa pagina trovi il pulsante per riprovare.'};
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-rimail]');if(!b)return;const x=mailAtt().find(y=>String(y.id)===b.dataset.rimail);if(!x)return mailAgg();
+  const c=$('#mail-att'),s=await avvisa(x.id,null,x.tipo);if(s==='ok'&&c){const k=$('#mail-att');if(k)k.insertAdjacentHTML('afterbegin',`<div class="card" role="status" style="border-color:var(--green)"><b style="color:var(--green)">✓ Mail inviata all'ufficio</b></div>`)}});
+async function avvisaInvia(id,d){try{if(d){try{const b=await moduloPdf(d,{titolo:`Modulo intervento n. ${id}`,riga:`scheda portale n. ${id}`,piede:`Compilato dal portale F-gas Magrini da ${esc(nomeUt(ME.id))} il ${dt(oggiISO())}.`});
+    await sb.storage.from('bolle').upload(`segnalazioni/${id}/modulo-${Date.now()}.pdf`,b,{contentType:'application/pdf'})}catch(e){console.warn('modulo pdf',e)}}const {data:{session}}=await sb.auth.getSession();const r=await fetch(SB_URL+'/functions/v1/avviso-scheda',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({id})});if(r.status===409||r.status===404)return 'chiusa';const x=await r.json();return r.ok&&x.inviata?'ok':'no'}catch(e){return 'no'}}
 
 /* FIRMA del tecnico certificato: disegnata col dito una volta, salvata sul tecnico (tabella firme).
    Solo i tecnici con il proprio utente. Con l'utente condiviso niente firma: il modulo stampato ha la riga per la firma a mano. */
@@ -797,8 +825,8 @@ function apriModulo(seg){const admin=ME.ruolo==='admin';
       let id=seg&&seg.id||nuovoId;
       if(!id){const r=await sb.from('segnalazioni').insert({tipo:'intervento',stato:'da_registrare',dati:d,autore:ME.id}).select('id').single();if(r.error)throw r.error;id=nuovoId=r.data.id}
       const r=await applica(id,d);if(r.error)throw r.error;
-      msg('Preparo il modulo e avviso l\'ufficio…');await Promise.race([avvisa(id,firma?{...d,firma}:d),new Promise(ok=>setTimeout(ok,25000))]);
-      fine(seg?'Scheda corretta: il portale è aggiornato.':'Scheda inviata: magazzino, scadenze e storico sono già aggiornati. Puoi correggerla finché non viene convalidata.')}catch(x){e.target.disabled=false;msg(x.message)}};
+      msg('Preparo il modulo e avviso l\'ufficio…');const ml=MAILT[await Promise.race([avvisa(id,firma?{...d,firma}:d),new Promise(ok=>setTimeout(ok,30000,'lenta'))])];
+      fine((seg?'Scheda corretta: il portale è aggiornato.':'Scheda inviata: magazzino, scadenze e storico sono già aggiornati. Puoi correggerla finché non viene convalidata.')+ml)}catch(x){e.target.disabled=false;msg(x.message)}};
   b('#b-salva').onclick=async()=>{const d=okDati();if(!d)return;const r=await applica(seg.id,d,opz());if(r.error)return msg(r.error.message);
     await sb.from('segnalazioni').update({nota_admin:$('#o-nota').value||null}).eq('id',seg.id);fine('Modifiche salvate: il portale è aggiornato con le correzioni')};
   b('#b-rimanda').onclick=async()=>{const n=$('#o-nota').value.trim()||prompt('Cosa deve correggere il tecnico?');if(!n)return;
@@ -822,7 +850,7 @@ function vSchede(){const admin=ME.ruolo==='admin',L=D.seg;
   const grp=(tit,arr,v)=>`<div class="sez">${tit}</div>${arr.length?`<div class="list">${arr.map(rigaScheda).join('')}</div>`:`<div class="vuoto">${v}</div>`}`;
   const aperte=L.filter(x=>['da_registrare','rimandata'].includes(x.stato)).sort((a,b)=>(a.dati.data||'').localeCompare(b.dati.data||''));
   const chiuse=L.filter(x=>!['da_registrare','rimandata'].includes(x.stato)).slice(0,40);
-  $('#view').innerHTML=`${['admin','tecnico'].includes(ME.ruolo)?'<button class="btn main" id="b-nuova">+ Nuova scheda intervento</button>':''}
+  $('#view').innerHTML=`${mailCard('intervento')}${['admin','tecnico'].includes(ME.ruolo)?'<button class="btn main" id="b-nuova">+ Nuova scheda intervento</button>':''}
     ${grp(admin?'Da convalidare':'Le mie schede da convalidare',aperte,'Nessuna scheda da convalidare')}${grp(admin?'Ultime convalidate o annullate':'Le mie schede chiuse',chiuse,'Ancora nessuna')}
     ${admin?'<p class="nota">La Banca Dati va aggiornata entro 30 giorni dall\'intervento. Dopo una riparazione, sopra le 5 t CO2eq, il controllo perdite va rifatto entro un mese.</p>':''}`;
   const n=$('#b-nuova');if(n)n.onclick=()=>apriModulo(null);
@@ -884,8 +912,8 @@ if(e.length){msg('Mancano: '+e.join(', '));return false}msg('');return true};
   b('#a-invia').onclick=async e=>{const x=leggiA();if(!ok(x))return;e.target.disabled=true;msg('Invio in corso…');
     try{let id=seg&&seg.id||nuovoId;
       if(!id){const r=await sb.from('segnalazioni').insert({tipo:'acquisto',stato:'da_registrare',dati:x,autore:ME.id}).select('id').single();if(r.error)throw r.error;id=nuovoId=r.data.id}
-      const p=await su(id);const r=await sb.rpc('applica_segnalazione',{p_id:id,p_dati:x,p_opz:{},p_bolla:p});if(r.error)throw r.error;await Promise.race([avvisa(id),new Promise(ok=>setTimeout(ok,15000))]);
-      fine(seg?'Acquisto corretto: il magazzino è aggiornato.':`Acquisto inviato: ${x.kg} kg di ${x.gas} già caricati in magazzino.`)}catch(err){e.target.disabled=false;msg(err.message)}};
+      const p=await su(id);const r=await sb.rpc('applica_segnalazione',{p_id:id,p_dati:x,p_opz:{},p_bolla:p});if(r.error)throw r.error;msg('Avviso l\'ufficio…');const ml=MAILT[await Promise.race([avvisa(id,null,'acquisto'),new Promise(ok=>setTimeout(ok,30000,'lenta'))])];
+      fine((seg?'Acquisto corretto: il magazzino è aggiornato.':`Acquisto inviato: ${x.kg} kg di ${x.gas} già caricati in magazzino.`)+ml)}catch(err){e.target.disabled=false;msg(err.message)}};
   b('#a-salva').onclick=async()=>{const x=leggiA();if(!ok(x))return;try{const p=await su(seg.id);const r=await sb.rpc('applica_segnalazione',{p_id:seg.id,p_dati:x,p_opz:{},p_bolla:p});if(r.error)throw r.error;
     await sb.from('segnalazioni').update({nota_admin:$('#a-nadm').value||null}).eq('id',seg.id);fine('Modifiche salvate: il magazzino è aggiornato')}catch(err){msg(err.message)}};
   b('#a-rimanda').onclick=async()=>{const n=$('#a-nadm').value.trim()||prompt('Cosa deve correggere il tecnico?');if(!n)return;
