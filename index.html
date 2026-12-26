@@ -31,7 +31,7 @@
 :root{
   --bg:#f1f6f7; --surface:#fff; --ink:#122a30; --muted:#566c72; --line:#d3e1e4; --ice:#e2eef0;
   --accent:#0f5e6e; --accent-ink:#fff; --head:#0f5e6e; --head-ink:#fff;
-  --red:#c62828; --red-bg:#fde7e7; --orange:#b45f00; --orange-bg:#fff0dc; --green:#1f7a4d; --green-bg:#e3f4ea; --grey-bg:#eceff1;
+  --red:#c62828; --red-bg:#fde7e7; --orange:#b45f00; --orange-bg:#fff0dc; --green:#1f7a4d; --green-bg:#e3f4ea; --grey-bg:#eceff1; --viola:#7b3fb5; --viola-bg:#f1e8fb; --blu:#1e5fb4; --blu-bg:#e6effb;
   --f-display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
   --f-body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
 }
@@ -39,11 +39,11 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0b1a1e; --surface:#132a30; --ink:#e4f0f2; --muted:#93acb2; --line:#23424a; --ice:#183840;
   --accent:#5fd0e0; --accent-ink:#0b1a1e; --head:#0d3a44; --head-ink:#fff;
-  --red:#ff7b7b; --red-bg:#3a1a1c; --orange:#ffb357; --orange-bg:#3a2a12; --green:#5fd39a; --green-bg:#123326; --grey-bg:#1c3036; color-scheme:dark}}
+  --red:#ff7b7b; --red-bg:#3a1a1c; --orange:#ffb357; --orange-bg:#3a2a12; --green:#5fd39a; --green-bg:#123326; --grey-bg:#1c3036; --viola:#c9a2f2; --viola-bg:#2c1d3d; --blu:#8db8f5; --blu-bg:#152a45; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0b1a1e; --surface:#132a30; --ink:#e4f0f2; --muted:#93acb2; --line:#23424a; --ice:#183840;
   --accent:#5fd0e0; --accent-ink:#0b1a1e; --head:#0d3a44; --head-ink:#fff;
-  --red:#ff7b7b; --red-bg:#3a1a1c; --orange:#ffb357; --orange-bg:#3a2a12; --green:#5fd39a; --green-bg:#123326; --grey-bg:#1c3036; color-scheme:dark}
+  --red:#ff7b7b; --red-bg:#3a1a1c; --orange:#ffb357; --orange-bg:#3a2a12; --green:#5fd39a; --green-bg:#123326; --grey-bg:#1c3036; --viola:#c9a2f2; --viola-bg:#2c1d3d; --blu:#8db8f5; --blu-bg:#152a45; color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 var(--f-body)}
 h1,h2,h3{font-family:var(--f-display);font-weight:700;margin:0;letter-spacing:.01em}
@@ -64,6 +64,7 @@ ul.mancano{margin:6px 0 6px 18px;padding:0}ul.mancano li{margin:2px 0}
 .firma-pad{display:block;width:100%;height:150px;background:#fff;border:1.5px dashed var(--line,#9bb);border-radius:10px;touch-action:none;cursor:crosshair}
 .firma-vista{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.firma-vista img{height:60px;background:#fff;border:1px solid var(--line,#ccd);border-radius:8px;padding:4px 10px}
 .freq{display:block;width:max-content;margin-top:4px;font-size:11.5px;font-weight:600;color:var(--orange);background:var(--orange-bg);border-radius:999px;padding:1px 8px;white-space:nowrap}
+.freq.f3{color:var(--viola);background:var(--viola-bg)}.freq.f12{color:var(--blu);background:var(--blu-bg)}.freq.f24{color:var(--muted,#5b7279);background:var(--grey-bg)}
 .pwbox{position:relative;display:block}.pwbox input{padding-right:48px;width:100%}
 .pwbox .occhio{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;padding:8px;cursor:pointer;color:var(--muted,#5b7279);line-height:0}
 .pwbox .occhio svg{width:22px;height:22px}
@@ -239,7 +240,7 @@ document.addEventListener('keydown',function(e){if(P&&e.key==='Escape'){e.stopPr
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-26c';
+const APP_VER='2026-12-26d';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -322,7 +323,7 @@ function vai(t){TAB=t;setTimeout(instAgg);for(const b of document.querySelectorA
 
 function riga(a,ult){const s=stato(a);
   const sub=[ult&&ULT_INT(a)?'Ultimo intervento '+dt(ULT_INT(a)):null,a.gas?GAS_NOME(a.gas)+(a.carica_kg?' · '+kg(a.carica_kg):''):null,a.t_co2eq!=null?num(a.t_co2eq)+' t CO2eq':null].filter(Boolean).join(' · ');
-  return `<button class="row" data-id="${a.id}"><span class="dot ${s.c}"></span><span class="t"><b>${esc(a.targhetta)}</b><small>${esc(sub||a.note||'')}</small>${a.frequenza_mesi&&a.stato==='attiva'?`<span class="freq">controllo ogni ${a.frequenza_mesi} mesi</span>`:''}</span><span class="bdg ${s.c}">${esc(s.t)}</span></button>`}
+  return `<button class="row" data-id="${a.id}"><span class="dot ${s.c}"></span><span class="t"><b>${esc(a.targhetta)}</b><small>${esc(sub||a.note||'')}</small>${a.frequenza_mesi&&a.stato==='attiva'?`<span class="freq f${a.frequenza_mesi}">controllo ogni ${a.frequenza_mesi} mesi</span>`:''}</span><span class="bdg ${s.c}">${esc(s.t)}</span></button>`}
 function lista(arr,vuoto,ult){return arr.length?`<div class="list">${arr.map(a=>riga(a,ult)).join('')}</div>`:`<div class="vuoto">${vuoto||'Nessuna apparecchiatura'}</div>`}
 function aggancia(){for(const b of document.querySelectorAll('.row[data-id]'))b.onclick=()=>scheda(+b.dataset.id)}
 
