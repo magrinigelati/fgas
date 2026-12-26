@@ -246,7 +246,7 @@ document.addEventListener('keydown',function(e){if(P&&e.key==='Escape'){e.stopPr
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-26g';
+const APP_VER='2026-12-26h';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -665,10 +665,10 @@ const avvisoCambi=(d,lungo)=>{const c=cambiAp(d);return c.length?`<div class="ca
 
 
 /* scelta apparecchiatura a due tendine: gruppo, poi apparecchiatura */
-const GRUPPI=[['controllo','Soggette a controllo perdite'],['tutte','Tutte dell\'elenco impianti'],['storico','Vetrine e banchi clienti (storico)']];
+const GRUPPI=[['controllo','Soggette a controllo perdite'],['storico','Storico banchi'],['tutte','Tutte']];
 const NOME=(x,y)=>(x.targhetta||'').localeCompare(y.targhetta||'','it',{numeric:true,sensitivity:'base'});
-function appGruppo(k){const ok=a=>!['smantellata','venduta'].includes(a.stato);
-  return D.app.filter(a=>ok(a)&&(k==='storico'?STORICO(a):k==='controllo'?!STORICO(a)&&a.stato==='attiva'&&a.frequenza_mesi:!STORICO(a))).sort(NOME)}
+function appGruppo(k){const ok=a=>!['smantellata','venduta','non_seguita'].includes(a.stato);
+  return D.app.filter(a=>ok(a)&&(k==='storico'?STORICO(a):k==='controllo'?!STORICO(a)&&a.stato==='attiva'&&a.frequenza_mesi:true)).sort(NOME)}
 function gruppoSel(){if(SCH.gruppo)return SCH.gruppo;const ap=SCH.dati.app;if(ap&&ap.id){const a=D.app.find(x=>x.id==ap.id);if(a)return STORICO(a)?'storico':a.frequenza_mesi&&a.stato==='attiva'?'controllo':'tutte'}return 'controllo'}
 
 /* pezzi del modulo */
