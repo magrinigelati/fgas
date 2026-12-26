@@ -63,6 +63,7 @@ input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
 ul.mancano{margin:6px 0 6px 18px;padding:0}ul.mancano li{margin:2px 0}
 .firma-pad{display:block;width:100%;height:150px;background:#fff;border:1.5px dashed var(--line,#9bb);border-radius:10px;touch-action:none;cursor:crosshair}
 .firma-vista{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.firma-vista img{height:60px;background:#fff;border:1px solid var(--line,#ccd);border-radius:8px;padding:4px 10px}
+.freq{display:block;width:max-content;margin-top:4px;font-size:11.5px;font-weight:600;color:var(--orange);background:var(--orange-bg);border-radius:999px;padding:1px 8px;white-space:nowrap}
 .pwbox{position:relative;display:block}.pwbox input{padding-right:48px;width:100%}
 .pwbox .occhio{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;padding:8px;cursor:pointer;color:var(--muted,#5b7279);line-height:0}
 .pwbox .occhio svg{width:22px;height:22px}
@@ -238,7 +239,7 @@ document.addEventListener('keydown',function(e){if(P&&e.key==='Escape'){e.stopPr
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-26b';
+const APP_VER='2026-12-26c';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -321,7 +322,7 @@ function vai(t){TAB=t;setTimeout(instAgg);for(const b of document.querySelectorA
 
 function riga(a,ult){const s=stato(a);
   const sub=[ult&&ULT_INT(a)?'Ultimo intervento '+dt(ULT_INT(a)):null,a.gas?GAS_NOME(a.gas)+(a.carica_kg?' · '+kg(a.carica_kg):''):null,a.t_co2eq!=null?num(a.t_co2eq)+' t CO2eq':null].filter(Boolean).join(' · ');
-  return `<button class="row" data-id="${a.id}"><span class="dot ${s.c}"></span><span class="t"><b>${esc(a.targhetta)}</b><small>${esc(sub||a.note||'')}</small></span><span class="bdg ${s.c}">${esc(s.t)}</span></button>`}
+  return `<button class="row" data-id="${a.id}"><span class="dot ${s.c}"></span><span class="t"><b>${esc(a.targhetta)}</b><small>${esc(sub||a.note||'')}</small>${a.frequenza_mesi&&a.stato==='attiva'?`<span class="freq">controllo ogni ${a.frequenza_mesi} mesi</span>`:''}</span><span class="bdg ${s.c}">${esc(s.t)}</span></button>`}
 function lista(arr,vuoto,ult){return arr.length?`<div class="list">${arr.map(a=>riga(a,ult)).join('')}</div>`:`<div class="vuoto">${vuoto||'Nessuna apparecchiatura'}</div>`}
 function aggancia(){for(const b of document.querySelectorAll('.row[data-id]'))b.onclick=()=>scheda(+b.dataset.id)}
 
