@@ -80,6 +80,12 @@ ul.mancano{margin:6px 0 6px 18px;padding:0}ul.mancano li{margin:2px 0}
 .top .x{background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:5px 9px;font-size:14px;cursor:pointer}
 .tabs{display:flex;gap:2px;max-width:960px;margin:8px auto 0;overflow-x:auto;scrollbar-width:none}
 .tabs button{flex:1;min-width:max-content;background:transparent;border:0;color:#fff;opacity:.75;padding:10px 9px;font:600 16px var(--f-display);border-bottom:3px solid transparent;cursor:pointer;letter-spacing:.02em}
+.tabsw{position:relative;max-width:960px;margin:0 auto}
+.tfr{position:absolute;top:0;bottom:0;width:44px;border:0;padding:0;color:#fff;font:700 30px/1 var(--f-display);cursor:pointer;z-index:2}
+.tfr.dx{right:0;text-align:right;padding-right:6px;background:linear-gradient(to right,transparent,var(--head) 60%)}
+.tfr.sx{left:0;text-align:left;padding-left:6px;background:linear-gradient(to left,transparent,var(--head) 60%)}
+.tfr.dx:not([hidden]){animation:tfrb 1.2s ease-in-out 2}@keyframes tfrb{50%{padding-right:0}}
+@media (prefers-reduced-motion:reduce){.tfr.dx{animation:none}}
 .tabs button[aria-selected=true]{opacity:1;border-bottom-color:#ffd54a}
 .tabs .n{display:inline-block;min-width:20px;padding:0 5px;margin-left:4px;border-radius:10px;background:#ffd54a;color:#122a30;font-size:13px;line-height:20px}
 main{max-width:960px;margin:0 auto;padding:14px 14px 80px}
@@ -226,7 +232,7 @@ document.addEventListener('keydown',function(e){if(P&&e.key==='Escape'){e.stopPr
 <div id="s-app" hidden>
 <header class="top">
   <div class="riga"><h1>F-gas Magrini</h1><span class="chi" id="chi"></span><button class="x" id="tema" aria-label="Cambia tema">◐</button><button class="x" id="cambiapw" title="Cambia password">Password</button><button class="x" id="esci">Logout</button></div>
-  <nav class="tabs" role="tablist" id="tabs"></nav>
+  <div class="tabsw"><nav class="tabs" role="tablist" id="tabs"></nav><button class="tfr sx" type="button" aria-label="Altre sezioni a sinistra" hidden>‹</button><button class="tfr dx" type="button" aria-label="Altre sezioni a destra" hidden>›</button></div>
 </header>
 <main id="view"><div class="load">Caricamento…</div></main>
 <footer class="dati"><b>Magrini R. &amp; Ceci G. snc</b><br>Sede legale: Via Norvegia, 5 - 64026 Roseto degli Abruzzi (TE)<br>P.IVA e C.F. 00257660670<br>Tel. 085&nbsp;8941066 - info@magrinigelati.it<br>PEC magrinigelati@pec.it - www.magrinigelati.it<span>Portale riservato ai tecnici</span><a href="https://www.magrinigelati.it/privacy-fgas.html" target="_blank" rel="noopener">Informativa privacy</a></footer>
@@ -240,7 +246,7 @@ document.addEventListener('keydown',function(e){if(P&&e.key==='Escape'){e.stopPr
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-26f';
+const APP_VER='2026-12-26g';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -317,8 +323,14 @@ function tabs(){
   const T=[['scadenze','Scadenze',nScad],...(SCHEDE_ON?[['schede','Schede intervento',nSch]]:[]),['app','Apparecchiature'],['gas','Gas'],['strumenti','Strumenti',D.str.filter(x=>x.attivo&&['r','o'].includes(statoStr(x).c)).length],['tecnici','Tecnici']];
   if(ME.ruolo==='admin')T.push(['utenti','Utenti']);
   $('#tabs').innerHTML=T.map(([k,l,n])=>`<button role="tab" data-t="${k}" aria-selected="${k===TAB}">${l}${n?`<span class="n">${n}</span>`:''}</button>`).join('');
-  $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)vai(b.dataset.t)}}
-function vai(t){TAB=t;setTimeout(instAgg);for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-selected',b.dataset.t===t);
+  $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)vai(b.dataset.t)};frecceTab()}
+/* frecce ai lati delle sezioni: dicono che il menu continua scorrendo di lato */
+function frecceTab(){const t=$('#tabs'),sx=$('.tfr.sx'),dx=$('.tfr.dx');if(!t||!sx)return;
+  const ag=()=>{sx.hidden=t.scrollLeft<=4;dx.hidden=t.scrollLeft+t.clientWidth>=t.scrollWidth-4};
+  if(!t._fr){t._fr=1;t.addEventListener('scroll',ag,{passive:true});addEventListener('resize',ag);
+    sx.onclick=()=>t.scrollBy({left:-t.clientWidth*.6,behavior:'smooth'});dx.onclick=()=>t.scrollBy({left:t.clientWidth*.6,behavior:'smooth'})}
+  ag()}
+function vai(t){TAB=t;setTimeout(instAgg);for(const b of document.querySelectorAll('#tabs button')){b.setAttribute('aria-selected',b.dataset.t===t);if(b.dataset.t===t)b.scrollIntoView({block:'nearest',inline:'nearest'})}
   ({scadenze:vScadenze,schede:vSchede,app:vApp,gas:vGas,strumenti:vStrumenti,tecnici:vTecnici,utenti:vUtenti})[t]();scrollTo(0,0)}
 
 function riga(a,ult){const s=stato(a);
@@ -606,7 +618,7 @@ async function vUtenti(){
   const elenco=async()=>{const {data}=await sb.from('profili').select('*').order('nome');
     $('#ul').innerHTML=(data||[]).map(u=>`<div class="row" style="cursor:default;flex-wrap:wrap"><span class="dot ${u.attivo?'g':'n'}"></span><span class="t"><b>${esc(u.nome)}</b><small>${esc(u.username)} · ${esc({admin:'amministratore',tecnico:'tecnico',lettura:'sola lettura'}[u.ruolo])}${u.cambio_password?' · password provvisoria':''}${u.attivo?'':' · disattivato'}</small></span>
       ${u.id===ME.id?'':`<div style="display:flex;gap:6px;width:100%;padding-left:20px"><button class="btn" data-r="${u.id}" data-un="${esc(u.username)}">Reimposta password</button><button class="btn" data-a="${u.id}" data-on="${u.attivo?0:1}">${u.attivo?'Disattiva':'Riattiva'}</button></div>`}<div id="pw${u.id}" style="width:100%"></div></div>`).join('');
-    for(const b of document.querySelectorAll('[data-r]'))b.onclick=async()=>{if(!confirm('Reimpostare la password di '+b.dataset.un+'?'))return;try{const r=await fn({azione:'reimposta',id:b.dataset.r});mostraPassword($('#pw'+b.dataset.r),b.dataset.un,r.password)}catch(x){alert(x.message)}};
+    for(const b of document.querySelectorAll('[data-r]'))b.onclick=async()=>{if(!await chiedi('Reimpostare la password di '+b.dataset.un+'?'))return;try{const r=await fn({azione:'reimposta',id:b.dataset.r});mostraPassword($('#pw'+b.dataset.r),b.dataset.un,r.password)}catch(x){alert(x.message)}};
     for(const b of document.querySelectorAll('[data-a]'))b.onclick=async()=>{try{await fn({azione:'stato',id:b.dataset.a,attivo:b.dataset.on==='1'});elenco()}catch(x){alert(x.message)}}};
   elenco()}
 
@@ -833,13 +845,13 @@ function apriModulo(seg){const admin=ME.ruolo==='admin';
     await sb.from('segnalazioni').update({nota_admin:$('#o-nota').value||null}).eq('id',seg.id);fine('Modifiche salvate: il portale è aggiornato con le correzioni')};
   b('#b-rimanda').onclick=async()=>{const n=$('#o-nota').value.trim()||prompt('Cosa deve correggere il tecnico?');if(!n)return;
     const {error}=await sb.from('segnalazioni').update({stato:'rimandata',nota_admin:n,gestita_da:ME.id,gestita_il:new Date().toISOString()}).eq('id',seg.id);if(error)return msg(error.message);fine('Scheda rimandata al tecnico')};
-  b('#b-annulla').onclick=async()=>{if(!confirm('Annullare questa scheda? Tutto quello che aveva aggiornato nel portale viene tolto.'))return;
+  b('#b-annulla').onclick=async()=>{if(!await chiedi('Annullare questa scheda? Tutto quello che aveva aggiornato nel portale viene tolto.'))return;
     const {error}=await sb.rpc('annulla_segnalazione',{p_id:seg.id});if(error)return msg(error.message);fine('Scheda annullata')};
-  b('#b-approva').onclick=async()=>{const d=okDati();if(!d)return;if(!confirm('Convalidare la scheda? Da ora resta così, come registrata in Banca Dati.'))return;
+  b('#b-approva').onclick=async()=>{const d=okDati();if(!d)return;if(!await chiedi('Convalidare la scheda? Da ora resta così, come registrata in Banca Dati.'))return;
     const {error}=await sb.rpc('convalida_segnalazione',{p_id:seg.id,p_dati:d,p_opz:opz()});
     if(error)return msg(error.message);fine('Scheda convalidata')}}
 
-async function eliminaSeg(id,dove){if(!confirm('Eliminare definitivamente questa scheda annullata? Sparisce dall\'elenco e non si può recuperare.'))return;
+async function eliminaSeg(id,dove){if(!await chiedi('Eliminare definitivamente questa scheda annullata? Sparisce dall\'elenco e non si può recuperare.'))return;
   const {error}=await sb.rpc('elimina_segnalazione',{p_id:id});if(error)return alert(error.message);await carica();tabs();vai(dove)}
 function rigaScheda(x){const d=x.dati||{},s=ST_SCH[x.stato]||['n',x.stato];
   if(x.tipo==='acquisto')return `<button class="row" data-s="${x.id}"><span class="dot ${s[0]}"></span><span class="t"><b>🛒 Acquisto ${esc(d.gas||'gas')} · ${esc(d.kg||'?')} kg</b><small>${dt(d.data)} · ${esc(d.fornitore||'fornitore non indicato')} · ${esc(nomeUt(x.autore))}${x.foto&&x.foto.length?' · 📷 bolla':' · senza bolla'}</small></span><span class="bdg ${s[0]}">${s[1]}</span></button>`;
@@ -920,9 +932,9 @@ if(e.length){msg('Mancano: '+e.join(', '));return false}msg('');return true};
     await sb.from('segnalazioni').update({nota_admin:$('#a-nadm').value||null}).eq('id',seg.id);fine('Modifiche salvate: il magazzino è aggiornato')}catch(err){msg(err.message)}};
   b('#a-rimanda').onclick=async()=>{const n=$('#a-nadm').value.trim()||prompt('Cosa deve correggere il tecnico?');if(!n)return;
     const r=await sb.from('segnalazioni').update({stato:'rimandata',nota_admin:n,gestita_da:ME.id,gestita_il:new Date().toISOString()}).eq('id',seg.id);if(r.error)return msg(r.error.message);fine('Rimandato al tecnico')};
-  b('#a-annulla').onclick=async()=>{if(!confirm('Annullare questo acquisto? Il carico viene tolto dal magazzino.'))return;
+  b('#a-annulla').onclick=async()=>{if(!await chiedi('Annullare questo acquisto? Il carico viene tolto dal magazzino.'))return;
     const r=await sb.rpc('annulla_segnalazione',{p_id:seg.id});if(r.error)return msg(r.error.message);fine('Acquisto annullato')};
-  b('#a-approva').onclick=async e=>{const x=leggiA();if(!ok(x))return;if(!confirm(`Convalidare ${x.kg} kg di ${x.gas}? Da ora resta così.`))return;e.target.disabled=true;
+  b('#a-approva').onclick=async e=>{const x=leggiA();if(!ok(x))return;if(!await chiedi(`Convalidare ${x.kg} kg di ${x.gas}? Da ora resta così.`))return;e.target.disabled=true;
     try{const p=await su(seg.id);const r=await sb.rpc('convalida_segnalazione',{p_id:seg.id,p_dati:x,p_opz:{},p_bolla:p});if(r.error)throw r.error;
       if($('#a-nadm').value)await sb.from('segnalazioni').update({nota_admin:$('#a-nadm').value}).eq('id',seg.id);
       fine(`Convalidato: ${x.kg} kg di ${x.gas}`)}catch(err){e.target.disabled=false;msg(err.message)}}}
@@ -960,7 +972,7 @@ async function schedaStr(id){const s=D.str.find(x=>x.id===id);if(!s)return;const
       ${v.file_path?` · <button class="lnk" data-pdf="${esc(v.file_path)}">apri documento</button>`:admin&&v.intervento!=='M'?` · <label class="lnk">allega PDF<input type="file" hidden accept="application/pdf,image/*" data-up="${v.id}"></label>`:''}</span>${admin?`<button class="lnk" data-del="${v.id}" title="Elimina">elimina</button>`:''}</div>`).join('')||'<div class="vuoto">Nessuna registrazione</div>';
     for(const b of el.querySelectorAll('[data-pdf]'))b.onclick=()=>apriPdf(b.dataset.pdf);
     for(const i of el.querySelectorAll('[data-up]'))i.onchange=async()=>{const p=await carPdf(id,i.files[0]);if(!p)return;await sb.from('strumenti_verifiche').update({file_path:p}).eq('id',i.dataset.up);elenco()};
-    for(const b of el.querySelectorAll('[data-del]'))b.onclick=async()=>{if(!confirm('Eliminare questa registrazione?'))return;const {error}=await sb.from('strumenti_verifiche').delete().eq('id',b.dataset.del);if(error)return alert(error.message);await ricStr();schedaStrAgg(id)}};
+    for(const b of el.querySelectorAll('[data-del]'))b.onclick=async()=>{if(!await chiedi('Eliminare questa registrazione?'))return;const {error}=await sb.from('strumenti_verifiche').delete().eq('id',b.dataset.del);if(error)return alert(error.message);await ricStr();schedaStrAgg(id)}};
   elenco();
   const m=$('#b-mstr');if(m)m.onclick=()=>{history.back();setTimeout(()=>modStr(s),50)};
   const f=$('#f-ver');if(f)f.onsubmit=async e=>{e.preventDefault();$('#v-msg').textContent='';let p=null;
@@ -1030,5 +1042,6 @@ for(const i of document.querySelectorAll('input[type="password"]')){const w=docu
   b.onclick=()=>{const v=i.type==='password';i.type=v?'text':'password';b.innerHTML=OCCHIO[v?1:0];b.setAttribute('aria-label',v?'Nascondi la password':'Mostra la password');i.focus()}}
 avvia().then(instAgg);
 </script>
+<script src="tendine.js?v=26g"></script>
 </body>
 </html>
