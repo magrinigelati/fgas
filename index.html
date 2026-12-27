@@ -246,7 +246,7 @@ document.addEventListener('keydown',function(e){if(P&&e.key==='Escape'){e.stopPr
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const SB_URL='https://fityhydagtuhwfrojjoq.supabase.co', SB_KEY='sb_publishable_-N5LkjAnFlGc2MIeho_VeQ_UbbydReb', DOMINIO='fgas.magrinigelati.it';
-const APP_VER='2026-12-26h';
+const APP_VER='2026-12-27a';
 const SCHEDE_ON=true;
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s);
@@ -257,7 +257,7 @@ const dt=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'';
 const kg=n=>n==null?'':Number(n).toLocaleString('it-IT',{maximumFractionDigits:2})+' kg';
 const num=n=>n==null?'':Number(n).toLocaleString('it-IT',{maximumFractionDigits:2});
 const GAS_NOME=g=>g||'gas non indicato';
-let ME=null, D={app:[],gas:[],tec:[],seg:[],ut:[],str:[]}, TAB='scadenze', F={q:'',tipo:'controllo',kpi:null,ord:'scadenza',ordS:'intervento'};
+let INPOP=false, ME=null, D={app:[],gas:[],tec:[],seg:[],ut:[],str:[]}, TAB='scadenze', F={q:'',tipo:'controllo',kpi:null,ord:'scadenza',ordS:'intervento'};
 const ORDINA=arr=>[...arr].sort(F.ord==='nome'?(x,y)=>(x.targhetta||'').localeCompare(y.targhetta||'','it',{numeric:true,sensitivity:'base'}):(x,y)=>(x.prossima_scadenza||'9999').localeCompare(y.prossima_scadenza||'9999')||(x.targhetta||'').localeCompare(y.targhetta||'','it',{numeric:true}));
 const ULT_INT=a=>[a.ultimo_controllo,a.ultima_riparazione].filter(Boolean).sort().pop()||'';
 const ORDINA_ST=arr=>[...arr].sort(F.ordS==='nome'?(x,y)=>(x.targhetta||'').localeCompare(y.targhetta||'','it',{numeric:true,sensitivity:'base'}):(x,y)=>ULT_INT(y).localeCompare(ULT_INT(x))||(x.targhetta||'').localeCompare(y.targhetta||'','it',{numeric:true}));
@@ -330,7 +330,7 @@ function frecceTab(){const t=$('#tabs'),sx=$('.tfr.sx'),dx=$('.tfr.dx');if(!t||!
   if(!t._fr){t._fr=1;t.addEventListener('scroll',ag,{passive:true});addEventListener('resize',ag);
     sx.onclick=()=>t.scrollBy({left:-t.clientWidth*.6,behavior:'smooth'});dx.onclick=()=>t.scrollBy({left:t.clientWidth*.6,behavior:'smooth'})}
   ag()}
-function vai(t){TAB=t;setTimeout(instAgg);for(const b of document.querySelectorAll('#tabs button')){b.setAttribute('aria-selected',b.dataset.t===t);if(b.dataset.t===t)b.scrollIntoView({block:'nearest',inline:'nearest'})}
+function vai(t){const hs=history.state||{};if(!INPOP){if(hs.sub)history.replaceState({v:t},'');else if(hs.v!==t)history.pushState({v:t},'')}TAB=t;setTimeout(instAgg);for(const b of document.querySelectorAll('#tabs button')){b.setAttribute('aria-selected',b.dataset.t===t);if(b.dataset.t===t)b.scrollIntoView({block:'nearest',inline:'nearest'})}
   ({scadenze:vScadenze,schede:vSchede,app:vApp,gas:vGas,strumenti:vStrumenti,tecnici:vTecnici,utenti:vUtenti})[t]();scrollTo(0,0)}
 
 function riga(a,ult){const s=stato(a);
@@ -820,7 +820,7 @@ function apriModulo(seg){const admin=ME.ruolo==='admin';
       <div class="riga-b"><button class="btn" id="b-salva">Salva modifiche</button><button class="btn" id="b-rimanda">Rimanda al tecnico</button><button class="btn" id="b-annulla">Annulla scheda</button></div>`
       :`<div id="m-firma"></div><button class="btn main" id="b-invia">${seg?'Salva e reinvia':'Invia la scheda'}</button>${seg?'<div class="riga-b"><button class="btn" id="b-annulla">Annulla scheda</button></div>':''}<p class="nota">All'invio il portale si aggiorna subito: magazzino, scadenze e storico. Puoi correggerla finché l'amministratore non la convalida.</p>`}
       <div class="msg err" id="m-msg"></div></div>`:''}`;
-  $('#m-indietro').onclick=()=>vai('schede');disegna();scrollTo(0,0);
+  sottoVista();$('#m-indietro').onclick=()=>vai('schede');disegna();scrollTo(0,0);
   if($('#m-stampa'))$('#m-stampa').onclick=()=>stampaModulo(seg.id);
   if($('#m-elimina'))$('#m-elimina').onclick=()=>eliminaSeg(seg.id,'schede');
   const msg=t=>{$('#m-msg').textContent=t};
@@ -902,7 +902,7 @@ async function apriAcquisto(seg){const admin=ME.ruolo==='admin',mia=seg&&seg.aut
       <div class="msg err" id="a-msg"></div></div>`:''}
     ${seg&&admin&&seg.stato==='annullata'?'<p><button class="btn" id="a-elimina">🗑 Elimina acquisto annullato</button></p>':''}
     ${seg&&seg.stato==='convalidata'?'<p class="nota">Convalidato: il carico è nel magazzino, sezione Gas.</p>':!seg?'<p class="nota">All\'invio il carico entra subito nel magazzino. Puoi correggerlo finché l\'amministratore non lo convalida.</p>':''}`;
-  scrollTo(0,0);$('#a-indietro').onclick=()=>vai('gas');if($('#a-elimina'))$('#a-elimina').onclick=()=>eliminaSeg(seg.id,'gas');
+  scrollTo(0,0);sottoVista();$('#a-indietro').onclick=()=>vai('gas');if($('#a-elimina'))$('#a-elimina').onclick=()=>eliminaSeg(seg.id,'gas');
   const dBolla=()=>{$('#a-bolla').innerHTML=`${bolla?`<button type="button" class="btn" id="a-vedi">📄 Vedi bolla</button> `:''}${file?`<span class="nota">Nuovo file: ${esc(file.name)}</span> `:''}${mod||(admin&&seg)?`<label class="btn">${bolla||file?(mod?'📷 Cambia foto':'📷 Sostituisci con una scansione migliore'):'📷 Fotografa o allega la bolla'}<input type="file" id="a-file" hidden accept="image/*,application/pdf"></label>`:''}${!bolla&&!file&&!mod&&!admin?'<span class="nota">Nessuna bolla</span>':''}`;
     if($('#a-vedi'))$('#a-vedi').onclick=()=>apriFile('bolle',bolla);if($('#a-file'))$('#a-file').onchange=async e=>{file=e.target.files[0]||null;if(mod||!file)return dBolla();
       /* acquisto già convalidato o annullato: l'amministratore sostituisce subito la bolla */
@@ -1002,7 +1002,10 @@ function modStr(s){const n=!s;s=s||{tipo:'',marca:'',modello:'',matricola:'',ide
 function apri(html){$('#sheet').innerHTML=html;$('#ov').hidden=false;history.pushState({ov:1},'');$('#sheet .chiudi').onclick=()=>history.back()}
 function chiudi(){$('#ov').hidden=true;$('#sheet').innerHTML=''}
 $('#ov').onclick=e=>{if(e.target.id==='ov')history.back()};
-addEventListener('popstate',()=>{if(!$('#ov').hidden)chiudi()});
+/* tasto o gesto indietro del telefono: chiude la finestra, torna dalla scheda all'elenco, poi alle Scadenze; solo da lì esce */
+function sottoVista(){const hs=history.state||{};if(!INPOP&&!hs.sub)history.pushState({v:TAB,sub:1},'')}
+addEventListener('popstate',e=>{if(!$('#ov').hidden){chiudi();return}if($('#s-app').hidden)return;
+  const st=e.state||{};INPOP=true;try{if(st.v)vai(st.v);else history.back()}finally{INPOP=false}});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)history.back()});
 
 /* installa come app */
